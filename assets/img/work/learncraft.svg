@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1600" height="900" fill="#eef0ff"/>
+  <circle cx="1450" cy="120" r="220" fill="#e0e4ff"/>
+  <circle cx="130" cy="790" r="170" fill="#e3e7ff"/>
+  <rect x="120" y="104" width="1360" height="692" rx="34" fill="#ffffff" stroke="#d9dcf4" stroke-width="2"/>
+  <rect x="120" y="104" width="1360" height="70" rx="34" fill="#f8f9ff"/>
+  <rect x="120" y="150" width="1360" height="24" fill="#f8f9ff"/>
+  <circle cx="170" cy="139" r="9" fill="#ff6b6b"/><circle cx="200" cy="139" r="9" fill="#ffd166"/><circle cx="230" cy="139" r="9" fill="#4ade80"/>
+  <text x="800" y="147" text-anchor="middle" font-size="20" fill="#8a8fa8">learncraft.app / courses</text>
+  <rect x="120" y="174" width="250" height="622" fill="#f8f9ff"/>
+  <rect x="164" y="222" width="44" height="44" rx="12" fill="#4f46e5"/>
+  <path d="M176 244h20M176 236l10-6 10 6v16l-10 6-10-6z" fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+  <text x="222" y="252" font-size="27" font-weight="700" fill="#1d1b4b">Learncraft</text>
+  <rect x="164" y="318" width="162" height="42" rx="12" fill="#e5e7ff"/>
+  <text x="190" y="346" font-size="19" font-weight="600" fill="#4f46e5">My courses</text>
+  <text x="190" y="406" font-size="19" fill="#8a8fa8">Lessons</text>
+  <text x="190" y="456" font-size="19" fill="#8a8fa8">Quizzes</text>
+  <text x="190" y="506" font-size="19" fill="#8a8fa8">Materials</text>
+  <text x="190" y="556" font-size="19" fill="#8a8fa8">Progress</text>
+  <rect x="164" y="690" width="162" height="62" rx="14" fill="#eef0ff"/>
+  <circle cx="195" cy="721" r="17" fill="#c7d2fe"/>
+  <text x="222" y="727" font-size="18" font-weight="600" fill="#33306a">Tutor view</text>
+  <text x="430" y="270" font-size="46" font-weight="700" fill="#1d1b4b" letter-spacing="-1">Good evening, Afolabi.</text>
+  <text x="430" y="314" font-size="21" fill="#7c819b">Pick up where you left off.</text>
+  <rect x="430" y="366" width="660" height="250" rx="22" fill="#4f46e5"/>
+  <rect x="462" y="400" width="112" height="30" rx="15" fill="#ffffff" fill-opacity="0.18"/>
+  <text x="482" y="421" font-size="16" font-weight="600" fill="#ffffff">IN PROGRESS</text>
+  <text x="462" y="490" font-size="40" font-weight="700" fill="#ffffff">Intro to Electrical Engineering</text>
+  <text x="462" y="530" font-size="20" fill="#dfe2ff">12 lessons  /  3 quizzes  /  2 materials</text>
+  <rect x="462" y="566" width="520" height="10" rx="5" fill="#ffffff" fill-opacity="0.22"/>
+  <rect x="462" y="566" width="330" height="10" rx="5" fill="#a5b4fc"/>
+  <text x="1010" y="580" font-size="18" font-weight="600" fill="#ffffff">63%</text>
+  <rect x="1120" y="366" width="318" height="250" rx="22" fill="#f8f9ff" stroke="#e4e6f7" stroke-width="2"/>
+  <text x="1152" y="414" font-size="18" font-weight="600" fill="#6b7090">Quiz average</text>
+  <circle cx="1279" cy="508" r="62" fill="none" stroke="#e5e7ff" stroke-width="16"/>
+  <circle cx="1279" cy="508" r="62" fill="none" stroke="#22c55e" stroke-width="16" stroke-linecap="round" stroke-dasharray="330 390" transform="rotate(-90 1279 508)"/>
+  <text x="1279" y="508" text-anchor="middle" font-size="34" font-weight="700" fill="#1d1b4b">84%</text>
+  <text x="1279" y="538" text-anchor="middle" font-size="15" fill="#8a8fa8">auto graded</text>
+  <rect x="430" y="656" width="318" height="110" rx="18" fill="#ffffff" stroke="#e4e6f7" stroke-width="2"/>
+  <rect x="456" y="682" width="54" height="54" rx="14" fill="#fef3c7"/>
+  <text x="483" y="718" text-anchor="middle" font-size="24" font-weight="700" fill="#b45309">Q</text>
+  <text x="530" y="700" font-size="19" font-weight="600" fill="#1d1b4b">Circuits quiz 2</text>
+  <text x="530" y="728" font-size="16" fill="#8a8fa8">Due Friday</text>
+  <rect x="766" y="656" width="324" height="110" rx="18" fill="#ffffff" stroke="#e4e6f7" stroke-width="2"/>
+  <rect x="792" y="682" width="54" height="54" rx="14" fill="#dcfce7"/>
+  <text x="819" y="718" text-anchor="middle" font-size="24" font-weight="700" fill="#15803d">N</text>
+  <text x="866" y="700" font-size="19" font-weight="600" fill="#1d1b4b">New material</text>
+  <text x="866" y="728" font-size="16" fill="#8a8fa8">Ohm's law notes</text>
+</svg>

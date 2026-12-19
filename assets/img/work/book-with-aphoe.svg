@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1600" height="900" fill="#eaf2ff"/>
+  <circle cx="1470" cy="100" r="200" fill="#dce8ff"/>
+  <circle cx="120" cy="800" r="180" fill="#dfeaff"/>
+  <rect x="96" y="70" width="1408" height="760" rx="34" fill="#ffffff" stroke="#d4e2fb" stroke-width="2"/>
+  <rect x="140" y="118" width="48" height="48" rx="14" fill="#2563eb"/>
+  <path d="M155 142h18M155 142v-12m0 12v-12h18v12" stroke="#ffffff" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <text x="204" y="153" font-size="28" font-weight="700" fill="#0f172a">Book with Aphoe</text>
+  <text x="1300" y="150" font-size="19" fill="#64748b">Services</text>
+  <text x="1384" y="150" font-size="19" fill="#64748b">My bookings</text>
+  <rect x="140" y="222" width="820" height="560" rx="26" fill="#f8faff"/>
+  <rect x="182" y="262" width="188" height="36" rx="18" fill="#dbeafe"/>
+  <text x="206" y="287" font-size="16" font-weight="700" fill="#2563eb">MULTI-COMPANY BOOKING</text>
+  <text x="180" y="382" font-size="68" font-weight="800" fill="#0f172a" letter-spacing="-2.5">Book a slot.</text>
+  <text x="180" y="458" font-size="68" font-weight="800" fill="#2563eb" letter-spacing="-2.5">No double bookings.</text>
+  <text x="184" y="526" font-size="23" fill="#64748b">Companies publish services, clients pick a time,</text>
+  <text x="184" y="562" font-size="23" fill="#64748b">and the server keeps pricing and availability honest.</text>
+  <rect x="184" y="622" width="230" height="68" rx="34" fill="#0f172a"/>
+  <text x="299" y="664" text-anchor="middle" font-size="21" font-weight="700" fill="#ffffff">Book a service</text>
+  <rect x="436" y="622" width="220" height="68" rx="34" fill="#ffffff" stroke="#cbd5e1" stroke-width="2"/>
+  <text x="546" y="664" text-anchor="middle" font-size="21" font-weight="600" fill="#0f172a">Manage slots</text>
+  <g transform="translate(1004 252)">
+    <rect x="0" y="0" width="456" height="530" rx="26" fill="#ffffff" stroke="#dbe6f8" stroke-width="2"/>
+    <text x="34" y="56" font-size="25" font-weight="700" fill="#0f172a">November 2026</text>
+    <text x="34" y="92" font-size="17" fill="#64748b">Pick a date and time</text>
+    <g font-size="17" font-weight="600" fill="#94a3b8" text-anchor="middle">
+      <text x="52" y="142">M</text><text x="120" y="142">T</text><text x="188" y="142">W</text><text x="256" y="142">T</text><text x="324" y="142">F</text><text x="392" y="142">S</text>
+    </g>
+    <g font-size="21" font-weight="600" fill="#0f172a" text-anchor="middle">
+      <text x="52" y="196">2</text><text x="120" y="196">3</text><text x="188" y="196">4</text><text x="256" y="196">5</text><text x="324" y="196">6</text><text x="392" y="196">7</text>
+      <text x="52" y="258">9</text><text x="120" y="258">10</text><text x="188" y="258">11</text><text x="256" y="258">12</text><text x="324" y="258">13</text><text x="392" y="258">14</text>
+      <text x="52" y="320">16</text><text x="120" y="320">17</text><text x="188" y="320">18</text><text x="256" y="320">19</text><text x="324" y="320">20</text><text x="392" y="320">21</text>
+    </g>
+    <rect x="156" y="228" width="64" height="44" rx="12" fill="#2563eb"/>
+    <text x="188" y="258" font-size="21" font-weight="700" fill="#ffffff" text-anchor="middle">11</text>
+    <rect x="324" y="228" width="64" height="44" rx="12" fill="#dbeafe"/>
+    <text x="356" y="258" font-size="21" font-weight="700" fill="#2563eb" text-anchor="middle">13</text>
+    <line x1="34" y1="360" x2="422" y2="360" stroke="#e2e8f0" stroke-width="2"/>
+    <text x="34" y="402" font-size="18" font-weight="700" fill="#0f172a">Available times</text>
+    <rect x="34" y="428" width="112" height="52" rx="14" fill="#0f172a"/>
+    <text x="90" y="460" font-size="19" font-weight="700" fill="#ffffff" text-anchor="middle">10:00</text>
+    <rect x="160" y="428" width="112" height="52" rx="14" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2"/>
+    <text x="216" y="460" font-size="19" font-weight="600" fill="#2563eb" text-anchor="middle">12:30</text>
+    <rect x="286" y="428" width="136" height="52" rx="14" fill="#eff6ff" stroke="#bfdbfe" stroke-width="2"/>
+    <text x="354" y="460" font-size="19" font-weight="600" fill="#2563eb" text-anchor="middle">15:00</text>
+    <rect x="34" y="500" width="388" height="4" rx="2" fill="#e2e8f0"/>
+    <rect x="34" y="500" width="176" height="4" rx="2" fill="#3fc168"/>
+  </g>
+</svg>

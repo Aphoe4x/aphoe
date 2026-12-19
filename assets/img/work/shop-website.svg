@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1600" height="900" fill="#f5f0e6"/>
+  <rect x="70" y="56" width="1460" height="82" rx="41" fill="#ffffff" stroke="#e7e0d2" stroke-width="2"/>
+  <rect x="106" y="77" width="38" height="38" rx="11" fill="#141414"/>
+  <path d="M117 92h16l3 16h-22z" fill="none" stroke="#ffffff" stroke-width="3" stroke-linejoin="round"/>
+  <text x="158" y="106" font-size="27" font-weight="700" fill="#141414" letter-spacing="-0.5">shop-website</text>
+  <rect x="500" y="76" width="410" height="42" rx="21" fill="#f5f0e6"/>
+  <text x="530" y="103" font-size="18" fill="#8f887b">Search products, brands and categories</text>
+  <text x="1210" y="103" font-size="19" font-weight="600" fill="#3f3a32">Sign in</text>
+  <circle cx="1470" cy="97" r="23" fill="#141414"/>
+  <text x="1470" y="102" text-anchor="middle" font-size="16" font-weight="700" fill="#ffffff">2</text>
+  <rect x="110" y="216" width="220" height="38" rx="19" fill="#e9f0ff"/>
+  <text x="136" y="241" font-size="17" font-weight="600" fill="#2563eb">Free delivery in Lagos</text>
+  <text x="108" y="366" font-size="92" font-weight="800" fill="#141414" letter-spacing="-4">Everyday things,</text>
+  <text x="108" y="462" font-size="92" font-weight="800" fill="#141414" letter-spacing="-4">made easy.</text>
+  <text x="112" y="526" font-size="25" fill="#6f685c">Fashion, food, electronics, beauty and home.</text>
+  <text x="112" y="562" font-size="25" fill="#6f685c">One cart, one checkout, delivered to your door.</text>
+  <rect x="112" y="620" width="250" height="72" rx="36" fill="#2563eb"/>
+  <text x="237" y="665" text-anchor="middle" font-size="23" font-weight="700" fill="#ffffff">Start shopping</text>
+  <rect x="384" y="620" width="196" height="72" rx="36" fill="#ffffff" stroke="#ddd5c6" stroke-width="2"/>
+  <text x="482" y="665" text-anchor="middle" font-size="23" font-weight="600" fill="#141414">View orders</text>
+  <g transform="rotate(-3 1210 470)">
+    <rect x="900" y="180" width="292" height="290" rx="26" fill="#ffffff" stroke="#e7e0d2" stroke-width="2"/>
+    <rect x="932" y="212" width="228" height="170" rx="18" fill="#dbe7ff"/>
+    <circle cx="1046" cy="297" r="54" fill="#2563eb" fill-opacity="0.2"/>
+    <path d="M1016 332l40-70 40 70z" fill="#2563eb"/>
+    <text x="932" y="418" font-size="22" font-weight="700" fill="#141414">Linen shirt</text>
+    <text x="932" y="446" font-size="19" fill="#2563eb" font-weight="600">NGN 18,500</text>
+    <rect x="1140" y="404" width="48" height="48" rx="24" fill="#141414"/>
+    <path d="M1164 418v20M1154 428h20" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(2 1300 480)">
+    <rect x="1166" y="286" width="292" height="290" rx="26" fill="#ffffff" stroke="#e7e0d2" stroke-width="2"/>
+    <rect x="1198" y="318" width="228" height="170" rx="18" fill="#ffe8d6"/>
+    <circle cx="1312" cy="396" r="52" fill="#f97316"/>
+    <path d="M1284 396h56M1312 368v56" stroke="#ffffff" stroke-width="9" stroke-linecap="round"/>
+    <text x="1198" y="524" font-size="22" font-weight="700" fill="#141414">Breakfast hamper</text>
+    <text x="1198" y="552" font-size="19" font-weight="600" fill="#f97316">NGN 9,200</text>
+    <rect x="1406" y="510" width="48" height="48" rx="24" fill="#141414"/>
+    <path d="M1430 524v20M1420 534h20" stroke="#ffffff" stroke-width="3" stroke-linecap="round"/>
+  </g>
+  <g transform="rotate(1 1140 700)">
+    <rect x="1028" y="568" width="272" height="140" rx="24" fill="#141414"/>
+    <text x="1060" y="622" font-size="19" fill="#a3a3a3">Order total</text>
+    <text x="1060" y="664" font-size="34" font-weight="700" fill="#ffffff">NGN 27,700</text>
+    <rect x="1210" y="610" width="64" height="44" rx="22" fill="#3fc168"/>
+    <path d="M1230 632l8 8 16-18" fill="none" stroke="#141414" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  </g>
+</svg>

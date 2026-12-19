@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 900" font-family="Segoe UI, Arial, sans-serif">
+  <rect width="1600" height="900" fill="#0b2b26"/>
+  <circle cx="1440" cy="110" r="230" fill="#0f3a33"/>
+  <circle cx="120" cy="810" r="190" fill="#0d332d"/>
+  <rect x="104" y="98" width="196" height="38" rx="19" fill="#123f37"/>
+  <circle cx="132" cy="117" r="7" fill="#34d399"/>
+  <text x="150" y="123" font-size="16" font-weight="600" fill="#a7f3d0">Free remote job radar</text>
+  <text x="104" y="280" font-size="88" font-weight="800" fill="#ffffff" letter-spacing="-3.5">Remote roles,</text>
+  <text x="104" y="376" font-size="88" font-weight="800" fill="#34d399" letter-spacing="-3.5">found for Nigeria.</text>
+  <text x="108" y="448" font-size="26" fill="#9dd9c8">A worldwide-remote job radar built for applicants based in Nigeria.</text>
+  <text x="108" y="486" font-size="26" fill="#9dd9c8">Laravel and FrankenPHP under the hood, with a static mirror on Pages.</text>
+  <rect x="108" y="554" width="248" height="70" rx="35" fill="#34d399"/>
+  <text x="232" y="598" text-anchor="middle" font-size="22" font-weight="700" fill="#06241f">Explore live roles</text>
+  <rect x="376" y="554" width="214" height="70" rx="35" fill="#123f37" stroke="#1f5b50" stroke-width="2"/>
+  <text x="483" y="598" text-anchor="middle" font-size="22" font-weight="600" fill="#d1fae5">How it works</text>
+  <g transform="translate(1130 450)">
+    <circle r="260" fill="none" stroke="#1f5b50" stroke-width="2"/>
+    <circle r="196" fill="none" stroke="#1f5b50" stroke-width="2"/>
+    <circle r="132" fill="none" stroke="#1f5b50" stroke-width="2"/>
+    <circle r="68" fill="none" stroke="#2f7c6b" stroke-width="2"/>
+    <path d="M0 0L190 -178A260 260 0 0 1 260 0Z" fill="#34d399" fill-opacity="0.14"/>
+    <line x1="0" y1="0" x2="0" y2="-260" stroke="#34d399" stroke-width="3" stroke-opacity="0.7"/>
+    <circle cx="-88" cy="-138" r="12" fill="#34d399"/>
+    <circle cx="104" cy="-84" r="10" fill="#fbbf24"/>
+    <circle cx="-34" cy="58" r="9" fill="#60a5fa"/>
+    <circle cx="156" cy="70" r="8" fill="#f472b6"/>
+    <circle r="24" fill="#34d399"/>
+    <circle r="11" fill="#06241f"/>
+    <g transform="translate(120 -160)">
+      <rect x="0" y="0" width="186" height="58" rx="14" fill="#ffffff"/>
+      <text x="18" y="25" font-size="15" font-weight="700" fill="#06241f">Senior Laravel dev</text>
+      <text x="18" y="45" font-size="13" fill="#64748b">Remote / UTC+1</text>
+    </g>
+    <g transform="translate(-270 86)">
+      <rect x="0" y="0" width="176" height="58" rx="14" fill="#ffffff"/>
+      <text x="18" y="25" font-size="15" font-weight="700" fill="#06241f">Full-stack role</text>
+      <text x="18" y="45" font-size="13" fill="#64748b">Posted today</text>
+    </g>
+  </g>
+</svg>
