@@ -50,7 +50,8 @@ Then open <http://localhost:8000/>. To preview the exact project path, serve the
 
 - Semantic HTML, one hand-written stylesheet and a small vanilla JavaScript file.
 - Self-hosted Geist and Caveat fonts in `assets/fonts/`.
-- Light theme by default with a persisted dark toggle, a live Lagos clock, scroll reveals, draggable rails, work filters, folder dialogs, TOC highlighting and reading progress.
+- Light theme by default with a persisted dark toggle, subtle click sounds with a sound toggle, a live Lagos clock, scroll reveals, draggable rails, work filters, folder dialogs, TOC highlighting and reading progress.
+- A sticky footer with an interactive canvas pile of thank you stickers: drag a sticker, type to drop a word, or press Enter to shake the pile.
 - No frameworks, no trackers and no external requests at runtime.
 
 ## Contact

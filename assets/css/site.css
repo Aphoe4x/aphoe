@@ -416,6 +416,7 @@ li {
   color: var(--subtle);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
+  line-height: 1.4;
   white-space: nowrap;
 }
 
@@ -423,6 +424,19 @@ li {
   width: 14px;
   height: 14px;
   flex: none;
+}
+
+.clock-time {
+  display: inline-block;
+  transition: opacity 0.3s ease;
+}
+
+html.js .clock-time {
+  opacity: 0;
+}
+
+html.js .clock.is-ready .clock-time {
+  opacity: 1;
 }
 
 /* Desktop utility chips */
@@ -463,6 +477,40 @@ li {
 .icon-btn svg {
   width: 15px;
   height: 15px;
+}
+
+.icon-btn--lg {
+  width: 40px;
+  height: 40px;
+}
+
+.icon-btn--lg svg {
+  width: 16px;
+  height: 16px;
+}
+
+.sound-waves,
+.sound-mute {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition:
+    opacity 0.25s var(--ease-out-soft),
+    transform 0.25s var(--ease-out-soft);
+}
+
+.sound-mute {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+:root[data-sound="off"] .sound-waves {
+  opacity: 0;
+  transform: scale(0.5);
+}
+
+:root[data-sound="off"] .sound-mute {
+  opacity: 1;
+  transform: scale(1);
 }
 
 .icon-sun {
@@ -611,6 +659,12 @@ body.menu-open .mobile-menu {
 
 .pad-x {
   padding-inline: 1.25rem;
+}
+
+.page-layer {
+  position: relative;
+  z-index: 10;
+  background: var(--paper);
 }
 
 .page-main {
@@ -2256,9 +2310,56 @@ body.menu-open .mobile-menu {
 
 /* Footer */
 
+.mobile-menu-tools {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+.site-credit {
+  padding: var(--space-section) 0 1.5rem;
+}
+
 .site-footer {
-  margin-top: var(--space-section);
-  padding-bottom: 2.75rem;
+  position: sticky;
+  bottom: 0;
+  z-index: 0;
+  height: min(300px, 50dvh);
+  overflow: hidden;
+  background: var(--paper);
+}
+
+.footer-pile {
+  height: 100%;
+  padding-top: 1.5rem;
+}
+
+.footer-pile-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+  cursor: grab;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+.footer-pile-canvas.is-dragging {
+  cursor: grabbing;
+}
+
+.footer-pile-canvas:focus-visible {
+  border-radius: 14px;
+  outline: 2px solid color-mix(in srgb, var(--ink) 22%, transparent);
+  outline-offset: -6px;
+}
+
+@media (min-width: 1024px) {
+  .site-footer {
+    margin-left: calc(var(--edge) + var(--side));
+  }
 }
 
 .footer-inner {
@@ -2600,7 +2701,7 @@ body.menu-open .mobile-menu {
 
 .article-page {
   min-height: 100dvh;
-  padding-bottom: 6rem;
+  padding-bottom: 0;
 }
 
 .article-sidebar {
