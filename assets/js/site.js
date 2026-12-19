@@ -15,6 +15,39 @@
   let audioCtx = null;
   let audioMaster = null;
   let noiseBuffer = null;
+  let audioPrimed = false;
+
+  function primeAudio(ctx) {
+    if (!ctx || audioPrimed) return;
+    audioPrimed = true;
+    try {
+      const buffer = ctx.createBuffer(1, 1, ctx.sampleRate || 22050);
+      const source = ctx.createBufferSource();
+      source.buffer = buffer;
+      source.connect(ctx.destination);
+      source.start(0);
+    } catch (_) {}
+  }
+
+  function resumeAudio(ctx) {
+    if (!ctx) return;
+    if (ctx.state === "running") {
+      primeAudio(ctx);
+      return;
+    }
+    if (ctx.state === "suspended") {
+      try {
+        const resumed = ctx.resume();
+        if (resumed && typeof resumed.then === "function") {
+          resumed
+            .then(() => {
+              primeAudio(ctx);
+            })
+            .catch(() => {});
+        }
+      } catch (_) {}
+    }
+  }
 
   function ensureAudio() {
     if (!soundOn) return null;
@@ -24,7 +57,7 @@
       try {
         audioCtx = new AC();
         audioMaster = audioCtx.createGain();
-        audioMaster.gain.value = 0.5;
+        audioMaster.gain.value = 0.65;
         const compressor = audioCtx.createDynamicsCompressor();
         compressor.threshold.value = -8;
         compressor.knee.value = 6;
@@ -37,10 +70,13 @@
         return null;
       }
     }
-    if (audioCtx.state === "suspended") {
-      audioCtx.resume().catch(() => {});
-    }
+    resumeAudio(audioCtx);
     return audioCtx;
+  }
+
+  function unlockAudio() {
+    if (!soundOn) return null;
+    return ensureAudio();
   }
 
   function getNoise(ctx) {
@@ -193,7 +229,16 @@
   });
   syncSoundUI();
 
-  window.aphoeSound = { play: playSound, isOn: () => soundOn };
+  window.aphoeSound = {
+    play: playSound,
+    isOn: () => soundOn,
+    unlock: unlockAudio,
+    audioState: () => (audioCtx ? audioCtx.state : "none"),
+  };
+
+  ["pointerdown", "touchstart", "touchend", "click", "keydown"].forEach((type) => {
+    document.addEventListener(type, unlockAudio, { capture: true, passive: true });
+  });
 
   function soundTarget(event) {
     const el =
@@ -678,6 +723,7 @@
     const ctx = pileCanvas.getContext("2d");
     if (ctx) {
       const statusEl = document.querySelector("[data-footer-pile-status]");
+      const typedInput = document.querySelector("[data-footer-pile-input]");
       const pageLayer = document.querySelector(".page-layer");
       const PILE_FONT = "800 12px Geist, ui-sans-serif, system-ui, sans-serif";
       const PILE_HEIGHT = 26;
@@ -731,10 +777,16 @@
       let previewPhase = 0;
       let previewColor = null;
       let drag = null;
+      let tapCandidate = null;
+      let pendingTouchFocus = false;
       let lastImpactAt = 0;
       let lastColor = null;
 
       const clamp = (value, low, high) => Math.min(Math.max(value, low), high);
+
+      const syncTypedInput = () => {
+        if (typedInput && typedInput.value !== typedText) typedInput.value = typedText;
+      };
 
       const shuffle = (list) => {
         for (let i = list.length - 1; i > 0; i -= 1) {
@@ -1214,7 +1266,9 @@
           return;
         }
         const rect = pageLayer.getBoundingClientRect();
-        if (rect.bottom <= window.innerHeight + 2) {
+        const atBottom =
+          window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 8;
+        if (rect.bottom <= window.innerHeight + 8 || atBottom) {
           revealed = true;
           startCascade();
         }
@@ -1249,6 +1303,7 @@
       const dropTyped = () => {
         const word = typedText.trim().replace(/\s+/g, " ");
         typedText = "";
+        syncTypedInput();
         const color = previewColor || pickColor();
         previewColor = null;
         if (typedTimer) {
@@ -1298,6 +1353,70 @@
         }, 900);
       };
 
+      const sanitizeTyped = (raw) => {
+        const source = String(raw || "").toUpperCase();
+        let out = "";
+        for (let i = 0; i < source.length; i += 1) {
+          const ch = source[i];
+          if (!/^[a-zA-Z0-9 '&-]$/.test(ch)) continue;
+          if (ch === " " && (!out || out.endsWith(" "))) continue;
+          if (out.length >= 16) break;
+          out += ch;
+        }
+        return out;
+      };
+
+      const clearTyped = () => {
+        typedText = "";
+        previewColor = null;
+        if (typedTimer) {
+          window.clearTimeout(typedTimer);
+          typedTimer = 0;
+        }
+        syncTypedInput();
+        wake();
+      };
+
+      const acceptTyped = (raw) => {
+        const next = sanitizeTyped(raw);
+        if (typedInput && typedInput.value !== next) typedInput.value = next;
+        if (next === typedText) {
+          if (next) resetTypedTimer();
+          return next;
+        }
+        if (!next) {
+          typedText = "";
+          previewColor = null;
+          if (typedTimer) {
+            window.clearTimeout(typedTimer);
+            typedTimer = 0;
+          }
+          wake();
+          return next;
+        }
+        if (!typedText) previewColor = pickColor();
+        typedText = next;
+        resetTypedTimer();
+        wake();
+        return next;
+      };
+
+      const focusTypingInput = () => {
+        if (!typedInput) {
+          try {
+            pileCanvas.focus({ preventScroll: true });
+          } catch (_) {
+            pileCanvas.focus();
+          }
+          return;
+        }
+        try {
+          typedInput.focus({ preventScroll: true });
+        } catch (_) {
+          typedInput.focus();
+        }
+      };
+
       const shakePile = () => {
         if (prefersReduced) {
           if (statusEl) statusEl.textContent = "Shake is off because reduced motion is on.";
@@ -1318,17 +1437,41 @@
         else draw();
       };
 
+      const isTouchPointer = (type) => type === "touch" || type === "pen";
+
+      const requestTouchFocus = () => {
+        pendingTouchFocus = true;
+        focusTypingInput();
+      };
+
       pileCanvas.addEventListener("pointerdown", (event) => {
         if (event.button !== undefined && event.button !== 0) return;
+        pendingTouchFocus = false;
         const point = canvasPoint(event);
         const hit = hitTest(point.x, point.y);
-        try {
-          pileCanvas.focus({ preventScroll: true });
-        } catch (_) {
-          pileCanvas.focus();
+        const pointerType = event.pointerType || "mouse";
+        const touchLike = isTouchPointer(pointerType);
+        if (!touchLike) {
+          try {
+            pileCanvas.focus({ preventScroll: true });
+          } catch (_) {
+            pileCanvas.focus();
+          }
         }
         if (!hit) {
-          playSound("tap", 0.55);
+          if (touchLike) {
+            event.preventDefault();
+            tapCandidate = {
+              id: event.pointerId,
+              x: point.x,
+              y: point.y,
+            };
+            try {
+              pileCanvas.setPointerCapture(event.pointerId);
+            } catch (_) {}
+          } else {
+            playSound("tap", 0.55);
+          }
           return;
         }
         event.preventDefault();
@@ -1344,6 +1487,10 @@
         drag = {
           body: hit,
           id: event.pointerId,
+          pointerType,
+          startX: point.x,
+          startY: point.y,
+          moved: false,
           offsetX: hit.x - point.x,
           offsetY: hit.y - point.y,
           samples: [{ x: hit.x, y: hit.y, t: performance.now() }],
@@ -1357,9 +1504,22 @@
       });
 
       pileCanvas.addEventListener("pointermove", (event) => {
+        const point = canvasPoint(event);
+        if (tapCandidate && event.pointerId === tapCandidate.id) {
+          if (Math.hypot(point.x - tapCandidate.x, point.y - tapCandidate.y) > 8) {
+            const pointerId = tapCandidate.id;
+            tapCandidate = null;
+            try {
+              pileCanvas.releasePointerCapture(pointerId);
+            } catch (_) {}
+          }
+          return;
+        }
         if (!drag || event.pointerId !== drag.id) return;
         event.preventDefault();
-        const point = canvasPoint(event);
+        if (!drag.moved && Math.hypot(point.x - drag.startX, point.y - drag.startY) > 6) {
+          drag.moved = true;
+        }
         const body = drag.body;
         body.x = clamp(point.x + drag.offsetX, 12, Math.max(12, width - 12));
         body.y = clamp(point.y + drag.offsetY, 12, Math.max(12, floorY - 6));
@@ -1373,10 +1533,18 @@
         if (event && event.pointerId !== undefined && event.pointerId !== drag.id) return;
         const body = drag.body;
         const samples = drag.samples;
+        const pointerId = drag.id;
+        const pointerType = drag.pointerType;
+        const quickTap =
+          Boolean(event) &&
+          event.type !== "pointercancel" &&
+          isTouchPointer(pointerType) &&
+          !drag.moved &&
+          performance.now() - samples[0].t < 450;
         body.dragging = false;
         let vx = 0;
         let vy = 0;
-        if (!event || event.type !== "pointercancel") {
+        if (event && event.type !== "pointercancel" && !quickTap) {
           const now = performance.now();
           const fresh = samples.filter((sample) => now - sample.t < 140);
           if (fresh.length >= 2) {
@@ -1394,21 +1562,89 @@
         body.va = clamp(vx * 0.006, -3, 3);
         body.x = clamp(body.x, 10, Math.max(10, width - 10));
         body.y = clamp(body.y, 10, Math.max(10, floorY - 6));
-        const pointerId = drag.id;
         drag = null;
         pileCanvas.classList.remove("is-dragging");
         try {
           pileCanvas.releasePointerCapture(pointerId);
         } catch (_) {}
+        if (quickTap) {
+          requestTouchFocus();
+          wake();
+          return;
+        }
         if (Math.hypot(vx, vy) > 160) playSound("flick", 0.75);
         wake();
       };
 
-      pileCanvas.addEventListener("pointerup", finishDrag);
-      pileCanvas.addEventListener("pointercancel", finishDrag);
+      pileCanvas.addEventListener("pointerup", (event) => {
+        if (tapCandidate && event.pointerId === tapCandidate.id) {
+          const pointerId = tapCandidate.id;
+          tapCandidate = null;
+          try {
+            pileCanvas.releasePointerCapture(pointerId);
+          } catch (_) {}
+          requestTouchFocus();
+          playSound("tap", 0.55);
+          return;
+        }
+        finishDrag(event);
+      });
+
+      pileCanvas.addEventListener("pointercancel", (event) => {
+        pendingTouchFocus = false;
+        if (tapCandidate && event.pointerId === tapCandidate.id) {
+          tapCandidate = null;
+          return;
+        }
+        finishDrag(event);
+      });
+
       pileCanvas.addEventListener("lostpointercapture", (event) => {
+        if (tapCandidate && event.pointerId === tapCandidate.id) {
+          tapCandidate = null;
+          return;
+        }
         if (drag && drag.id === event.pointerId) finishDrag(null);
       });
+
+      pileCanvas.addEventListener(
+        "touchend",
+        () => {
+          if (!pendingTouchFocus) return;
+          pendingTouchFocus = false;
+          focusTypingInput();
+        },
+        { passive: true }
+      );
+
+      pileCanvas.addEventListener("touchcancel", () => {
+        pendingTouchFocus = false;
+      });
+
+      if (typedInput) {
+        typedInput.addEventListener("input", () => {
+          const next = acceptTyped(typedInput.value);
+          if (typedInput.value !== next) typedInput.value = next;
+        });
+
+        typedInput.addEventListener("keydown", (event) => {
+          if (event.key === "Enter") {
+            event.preventDefault();
+            if (typedText.trim()) dropTyped();
+            else shakePile();
+            return;
+          }
+          if (event.key === "Escape") {
+            event.preventDefault();
+            if (typedText) clearTyped();
+          }
+        });
+
+        typedInput.addEventListener("blur", () => {
+          pendingTouchFocus = false;
+          if (typedText && !typedTimer) dropTyped();
+        });
+      }
 
       pileCanvas.addEventListener("keydown", (event) => {
         if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -1421,19 +1657,14 @@
         if (event.key === "Escape") {
           if (!typedText) return;
           event.preventDefault();
-          typedText = "";
-          previewColor = null;
-          if (typedTimer) {
-            window.clearTimeout(typedTimer);
-            typedTimer = 0;
-          }
-          wake();
+          clearTyped();
           return;
         }
         if (event.key === "Backspace") {
           if (!typedText) return;
           event.preventDefault();
           typedText = typedText.slice(0, -1).replace(/\s+$/, "");
+          syncTypedInput();
           if (typedText) resetTypedTimer();
           else if (typedTimer) {
             window.clearTimeout(typedTimer);
@@ -1452,6 +1683,7 @@
         if (typedText.length >= 16) return;
         if (!typedText) previewColor = pickColor();
         typedText += event.key.toUpperCase();
+        syncTypedInput();
         resetTypedTimer();
         wake();
       });
