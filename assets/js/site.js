@@ -297,6 +297,7 @@
   /* Theme */
 
   const themeButtons = Array.from(document.querySelectorAll("[data-theme-toggle]"));
+  const themeSetButtons = Array.from(document.querySelectorAll("[data-theme-set]"));
   const themeMeta = document.querySelector('meta[name="theme-color"]');
 
   function currentTheme() {
@@ -310,6 +311,10 @@
       button.setAttribute("aria-label", label);
       button.setAttribute("title", label);
       button.setAttribute("aria-pressed", String(dark));
+    });
+    themeSetButtons.forEach((button) => {
+      const isDark = button.getAttribute("data-theme-set") === "dark";
+      button.setAttribute("aria-pressed", String(isDark === dark));
     });
     if (themeMeta) themeMeta.setAttribute("content", dark ? "#0e0e0d" : "#ffffff");
   }
@@ -335,7 +340,167 @@
       applyTheme(next, true);
     });
   });
+  themeSetButtons.forEach((button) => {
+    button.addEventListener("click", () => {
+      const next = button.getAttribute("data-theme-set") === "dark" ? "dark" : "light";
+      if (next === currentTheme()) return;
+      playSound(next === "dark" ? "toggleOn" : "toggleOff");
+      applyTheme(next, true);
+    });
+  });
   syncThemeUI();
+
+  /* Dynamic island */
+
+  const island = document.querySelector("[data-island]");
+  const islandShell = island ? island.querySelector("[data-island-shell]") : null;
+  const islandToggle = island ? island.querySelector("[data-island-toggle]") : null;
+  const islandPanel = island ? island.querySelector("#island-menu") : null;
+  const islandCanvas = island ? island.querySelector("[data-island-canvas]") : null;
+  const islandGreeting = island ? island.querySelector("[data-island-greeting]") : null;
+  const islandCloseButtons = island ? Array.from(island.querySelectorAll("[data-island-close]")) : [];
+
+  const ISLAND_GLYPHS = {
+    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
+    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
+    "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
+    "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
+    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
+    "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
+    "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
+    "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
+    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
+    "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
+    ":": ["0", "0", "1", "0", "1", "0", "0"],
+  };
+
+  let islandOpen = false;
+  let islandTimeDigits = "";
+  let islandPeriod = "";
+  let islandColonOn = true;
+
+  function drawIslandClock() {
+    if (!islandCanvas || !islandTimeDigits) return;
+    const rect = islandCanvas.getBoundingClientRect();
+    const cssW = rect.width || 100;
+    const cssH = rect.height || 24;
+    if (cssW < 2 || cssH < 2) return;
+    const dpr = Math.min(window.devicePixelRatio || 1, 3);
+    const pxW = Math.round(cssW * dpr);
+    const pxH = Math.round(cssH * dpr);
+    if (islandCanvas.width !== pxW || islandCanvas.height !== pxH) {
+      islandCanvas.width = pxW;
+      islandCanvas.height = pxH;
+    }
+    const ctx = islandCanvas.getContext("2d");
+    if (!ctx) return;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cssW, cssH);
+
+    const chars = islandTimeDigits.split("");
+    const widths = chars.map((ch) => (ISLAND_GLYPHS[ch] ? ISLAND_GLYPHS[ch][0].length : 3));
+    const gap = 1;
+    const cols = widths.reduce((a, b) => a + b, 0) + gap * (chars.length - 1);
+    const pitch = Math.min((cssW - 8) / cols, (cssH - 4) / 7);
+    if (!isFinite(pitch) || pitch <= 0) return;
+    const dot = Math.max(1.1, pitch * 0.62);
+    let x = (cssW - cols * pitch) / 2;
+    const y = (cssH - 7 * pitch) / 2;
+
+    chars.forEach((ch, index) => {
+      const glyph = ISLAND_GLYPHS[ch];
+      if (glyph) {
+        ctx.fillStyle =
+          ch === ":"
+            ? islandColonOn
+              ? "#3fc168"
+              : "rgba(63, 193, 104, 0.28)"
+            : "#f2f2f0";
+        for (let r = 0; r < glyph.length; r += 1) {
+          const row = glyph[r];
+          for (let c = 0; c < row.length; c += 1) {
+            if (row[c] === "1") {
+              ctx.beginPath();
+              ctx.arc(x + (c + 0.5) * pitch, y + (r + 0.5) * pitch, dot / 2, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        }
+      }
+      x += (widths[index] + gap) * pitch;
+    });
+  }
+
+  function updateIslandClock(timeText) {
+    if (!islandCanvas) return;
+    if (typeof timeText === "string") {
+      const digits = timeText.replace(/[^0-9:]/g, "");
+      if (digits) islandTimeDigits = digits;
+      if (/pm/i.test(timeText)) islandPeriod = "pm";
+      else if (/am/i.test(timeText)) islandPeriod = "am";
+      if (islandGreeting && islandTimeDigits) {
+        const hourPart = parseInt(islandTimeDigits.split(":")[0], 10) % 12;
+        const hour = hourPart + (islandPeriod === "pm" ? 12 : 0);
+        islandGreeting.textContent =
+          hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+      }
+    }
+    drawIslandClock();
+  }
+
+  function setIsland(open, returnFocus) {
+    if (!island || !islandShell || !islandToggle || !islandPanel) return;
+    if (open === islandOpen) return;
+    islandOpen = open;
+    islandShell.setAttribute("data-open", open ? "true" : "false");
+    islandToggle.setAttribute("aria-expanded", open ? "true" : "false");
+    islandToggle.setAttribute("aria-label", open ? "Close quick menu" : "Open quick menu");
+    if (open) {
+      islandPanel.removeAttribute("inert");
+      islandPanel.setAttribute("aria-hidden", "false");
+      if (typeof setMenu === "function" && menuOpen) setMenu(false);
+      playSound("open");
+      window.setTimeout(() => {
+        if (!islandOpen) return;
+        const closeButton = island.querySelector("[data-island-close]");
+        if (closeButton) closeButton.focus({ preventScroll: true });
+      }, 80);
+    } else {
+      islandPanel.setAttribute("inert", "");
+      islandPanel.setAttribute("aria-hidden", "true");
+      playSound("close");
+      if (returnFocus !== false) islandToggle.focus({ preventScroll: true });
+    }
+  }
+
+  if (island && islandToggle) {
+    islandToggle.addEventListener("click", () => setIsland(!islandOpen));
+    islandCloseButtons.forEach((button) => {
+      button.addEventListener("click", () => setIsland(false));
+    });
+    island.querySelectorAll("a").forEach((link) => {
+      link.addEventListener("click", () => setIsland(false, false));
+    });
+    document.addEventListener("pointerdown", (event) => {
+      if (!islandOpen) return;
+      if (event.target instanceof Node && !island.contains(event.target)) {
+        setIsland(false, false);
+      }
+    });
+    document.addEventListener("keydown", (event) => {
+      if (event.key === "Escape" && islandOpen) {
+        event.preventDefault();
+        setIsland(false);
+      }
+    });
+    if (!prefersReduced) {
+      window.setInterval(() => {
+        islandColonOn = !islandColonOn;
+        drawIslandClock();
+      }, 1000);
+    }
+    window.addEventListener("resize", drawIslandClock);
+  }
 
   /* Lagos clock */
 
@@ -361,6 +526,7 @@
         const wrap = el.closest(".clock");
         if (wrap) wrap.classList.add("is-ready");
       });
+      updateIslandClock(text);
     };
 
     const scheduleClock = () => {
@@ -433,6 +599,7 @@
     menuOpen = open;
 
     if (open) {
+      if (islandOpen) setIsland(false, false);
       lastTrigger = document.activeElement instanceof HTMLElement ? document.activeElement : menuToggles[0];
       document.body.classList.add("menu-open");
       menu.removeAttribute("inert");
