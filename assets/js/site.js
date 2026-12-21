@@ -353,134 +353,861 @@
   /* Dynamic island */
 
   const island = document.querySelector("[data-island]");
-  const islandShell = island ? island.querySelector("[data-island-shell]") : null;
-  const islandToggle = island ? island.querySelector("[data-island-toggle]") : null;
-  const islandPanel = island ? island.querySelector("#island-menu") : null;
-  const islandCanvas = island ? island.querySelector("[data-island-canvas]") : null;
+  const islandStage = island ? island.querySelector("[data-island-stage]") : null;
+  const islandPill = island ? island.querySelector("[data-island-toggle]") : null;
+  const islandOrb = island ? island.querySelector("[data-island-open]") : null;
+  const islandStrip = island ? island.querySelector("[data-island-strip]") : null;
+  const islandFull = island ? island.querySelector("[data-island-full]") : null;
   const islandGreeting = island ? island.querySelector("[data-island-greeting]") : null;
-  const islandCloseButtons = island ? Array.from(island.querySelectorAll("[data-island-close]")) : [];
-
-  const ISLAND_GLYPHS = {
-    "0": ["01110", "10001", "10011", "10101", "11001", "10001", "01110"],
-    "1": ["00100", "01100", "00100", "00100", "00100", "00100", "01110"],
-    "2": ["01110", "10001", "00001", "00010", "00100", "01000", "11111"],
-    "3": ["11110", "00001", "00001", "01110", "00001", "00001", "11110"],
-    "4": ["00010", "00110", "01010", "10010", "11111", "00010", "00010"],
-    "5": ["11111", "10000", "11110", "00001", "00001", "10001", "01110"],
-    "6": ["00110", "01000", "10000", "11110", "10001", "10001", "01110"],
-    "7": ["11111", "00001", "00010", "00100", "01000", "01000", "01000"],
-    "8": ["01110", "10001", "10001", "01110", "10001", "10001", "01110"],
-    "9": ["01110", "10001", "10001", "01111", "00001", "00010", "01100"],
-    ":": ["0", "0", "1", "0", "1", "0", "0"],
-  };
+  const islandTimeEl = island ? island.querySelector("[data-island-time]") : null;
+  const islandHourHand = island ? island.querySelector("[data-island-hour]") : null;
+  const islandMinuteHand = island ? island.querySelector("[data-island-minute]") : null;
+  const islandControls = island ? island.querySelector("[data-island-controls]") : null;
+  const islandPrev = island ? island.querySelector("[data-island-prev]") : null;
+  const islandNext = island ? island.querySelector("[data-island-next]") : null;
 
   let islandOpen = false;
-  let islandTimeDigits = "";
-  let islandPeriod = "";
-  let islandColonOn = true;
+  let islandSceneIndex = 0;
+  let islandTimeOfDay = "night";
+  let islandSceneTimer = 0;
+  let islandClockTimer = 0;
+  let islandRaf = 0;
+  let islandLast = 0;
+  let islandLastDraw = 0;
+  let islandAnimTime = 0;
+  let islandDpr = 1;
+  let islandDp = 2.143;
+  let islandFullDirty = true;
+  let islandFullPainted = false;
 
-  function drawIslandClock() {
-    if (!islandCanvas || !islandTimeDigits) return;
-    const rect = islandCanvas.getBoundingClientRect();
-    const cssW = rect.width || 100;
-    const cssH = rect.height || 24;
-    if (cssW < 2 || cssH < 2) return;
-    const dpr = Math.min(window.devicePixelRatio || 1, 3);
-    const pxW = Math.round(cssW * dpr);
-    const pxH = Math.round(cssH * dpr);
-    if (islandCanvas.width !== pxW || islandCanvas.height !== pxH) {
-      islandCanvas.width = pxW;
-      islandCanvas.height = pxH;
+  const ISLAND_SCENES = ["horse", "sailboat", "rocket", "fireworks"];
+  const ISLAND_PALETTES = {
+    horse: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#6f9461", "#8c93a3", "#ee8b3a"],
+    sailboat: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#5f8fd6", "#ee7a58", "#8c93a3"],
+    rocket: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#ee7a3a", "#ffd37a", "#8a93a6", "#6fb6ff"],
+    fireworks: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#ff6f5c", "#ffc83d", "#5bd0ff", "#b58cff", "#56607a"],
+  };
+
+  const ISLAND_PLANT_TALL = ["  #  ", " ### ", "  #  ", "#####", "  #  "];
+  const ISLAND_PLANT_SMALL = [" ### ", "#####", " ### "];
+  const ISLAND_PINE_TALL = ["  #  ", " ### ", "  #  ", "#####"];
+  const ISLAND_PINE_SMALL = [" ### ", "#####", " ### "];
+  const ISLAND_ROCKET_BIG = [
+    "...###...",
+    "..#ooo#..",
+    "..#ooo#..",
+    "..#ooo#..",
+    "..#ooo#..",
+    "..#ooo#..",
+    ".##ooo##.",
+    "##.ooo.##",
+    "#..ooo..#",
+    "...###...",
+    "..#.#.#..",
+  ];
+  const ISLAND_ROCKET_SMALL = [
+    "..#..",
+    ".#o#.",
+    ".#o#.",
+    ".#o#.",
+    "#####",
+    "#.#.#",
+  ];
+
+  let islandTimeFmt = null;
+  let islandHourFmt = null;
+  try {
+    islandTimeFmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Lagos",
+      hour: "numeric",
+      minute: "2-digit",
+      hour12: true,
+    });
+    islandHourFmt = new Intl.DateTimeFormat("en-US", {
+      timeZone: "Africa/Lagos",
+      hour: "numeric",
+      hourCycle: "h23",
+    });
+  } catch (_) {
+    islandTimeFmt = null;
+    islandHourFmt = null;
+  }
+
+  function islandGrid(cols, rows) {
+    return {
+      cols,
+      rows,
+      lum: new Float32Array(cols * rows),
+      col: new Uint8Array(cols * rows),
+    };
+  }
+
+  function islandHash(x, y) {
+    const v = 43758.5453 * Math.sin(127.1 * x + 311.7 * y);
+    return v - Math.floor(v);
+  }
+
+  function islandWrap(v, m) {
+    return ((v % m) + m) % m;
+  }
+
+  function islandDot(g, x, y, lum, col) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || iy < 0 || ix >= g.cols || iy >= g.rows || lum <= 0) return;
+    const i = iy * g.cols + ix;
+    if (lum > g.lum[i]) {
+      g.lum[i] = lum > 1 ? 1 : lum;
+      g.col[i] = col || 0;
     }
-    const ctx = islandCanvas.getContext("2d");
-    if (!ctx) return;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.clearRect(0, 0, cssW, cssH);
+  }
 
-    const chars = islandTimeDigits.split("");
-    const widths = chars.map((ch) => (ISLAND_GLYPHS[ch] ? ISLAND_GLYPHS[ch][0].length : 3));
-    const gap = 1;
-    const cols = widths.reduce((a, b) => a + b, 0) + gap * (chars.length - 1);
-    const pitch = Math.min((cssW - 8) / cols, (cssH - 4) / 7);
-    if (!isFinite(pitch) || pitch <= 0) return;
-    const dot = Math.max(1.1, pitch * 0.62);
-    let x = (cssW - cols * pitch) / 2;
-    const y = (cssH - 7 * pitch) / 2;
+  function islandCircle(g, cx, cy, r, lum, col) {
+    for (let y = Math.floor(cy - r); y <= Math.ceil(cy + r); y += 1) {
+      for (let x = Math.floor(cx - r); x <= Math.ceil(cx + r); x += 1) {
+        if ((x - cx) ** 2 + (y - cy) ** 2 <= r * r + 0.2) {
+          islandDot(g, x, y, lum, col);
+        }
+      }
+    }
+  }
 
-    chars.forEach((ch, index) => {
-      const glyph = ISLAND_GLYPHS[ch];
-      if (glyph) {
-        ctx.fillStyle =
-          ch === ":"
-            ? islandColonOn
-              ? "#3fc168"
-              : "rgba(63, 193, 104, 0.28)"
-            : "#f2f2f0";
-        for (let r = 0; r < glyph.length; r += 1) {
-          const row = glyph[r];
-          for (let c = 0; c < row.length; c += 1) {
-            if (row[c] === "1") {
-              ctx.beginPath();
-              ctx.arc(x + (c + 0.5) * pitch, y + (r + 0.5) * pitch, dot / 2, 0, Math.PI * 2);
-              ctx.fill();
+  function islandBitmap(g, rows, x, y, lum, col) {
+    const map = { "#": 1, o: 0.62, ".": 0.32 };
+    for (let r = 0; r < rows.length; r += 1) {
+      const row = rows[r];
+      for (let c = 0; c < row.length; c += 1) {
+        const v = map[row[c]];
+        if (v) islandDot(g, x + c, y + r, v * lum, col);
+      }
+    }
+  }
+
+  function islandTri(v) {
+    return Math.abs((((v % 2) + 2) % 2) - 1);
+  }
+
+  function islandPlant(g, x, y, compact, seed) {
+    const tall = islandHash(seed, 7) > 0.35;
+    const art = tall
+      ? compact
+        ? [" # ", "###", " # "]
+        : ISLAND_PLANT_TALL
+      : compact
+        ? ["###"]
+        : ISLAND_PLANT_SMALL;
+    islandBitmap(g, art, x, y, 0.75, 5);
+  }
+
+  function islandSky(g, t, time, opts) {
+    const o = opts || {};
+    const compact = g.cols < 60;
+    const stars = o.stars == null ? (compact ? 8 : 26) : o.stars;
+    const maxY = o.maxY == null ? g.rows * 0.5 : o.maxY;
+    const seed = o.seed || 1;
+    for (let i = 0; i < stars; i += 1) {
+      const sx = islandWrap(islandHash(i, seed) * g.cols - t * 0.6 * (0.4 + islandHash(i, 9)), g.cols);
+      const sy = islandHash(i, seed + 5) * maxY;
+      const tw =
+        0.14 +
+        0.34 *
+          (0.5 + 0.5 * Math.sin(t * (0.8 + 1.6 * islandHash(i, 3)) + islandHash(i, 4) * Math.PI * 2)) *
+          (0.5 + 0.5 * islandHash(i, 6));
+      islandDot(g, sx, sy, tw * (time === "night" ? 1 : time === "day" ? 0.25 : 0.45), 0);
+    }
+    const r = compact ? 0.46 : 1;
+    const u = Math.max(1.1, 2.4 * r);
+    if (o.celestial !== false) {
+      if (time === "night") {
+        const cx = g.cols * 0.84;
+        const cy = g.rows * 0.2 + 0.4 * u;
+        islandCircle(g, cx, cy, u, 0.85, 3);
+        islandCircle(g, cx, cy, u + 1.4 * r, 0.1, 3);
+        for (let y = Math.floor(cy - u - 1); y <= Math.ceil(cy + u + 1); y += 1) {
+          for (let x = Math.floor(cx - u - 1); x <= Math.ceil(cx + u + 1); x += 1) {
+            if (x < 0 || y < 0 || x >= g.cols || y >= g.rows) continue;
+            const d1 = (x - cx) ** 2 + (y - cy) ** 2;
+            const d2 = (x - (cx + u * 0.55)) ** 2 + (y - (cy - u * 0.18)) ** 2;
+            const i = y * g.cols + x;
+            if (d1 <= (u + 0.35) ** 2 && d2 <= (u * 0.88) ** 2 && g.col[i] === 3) {
+              g.lum[i] = 0;
+            }
+          }
+        }
+      } else if (time === "day") {
+        const sx = g.cols * 0.8;
+        const sy = g.rows * 0.2 + 0.4 * u;
+        islandCircle(g, sx, sy, u, 0.95, 1);
+        for (let n = 0; n < 8; n += 1) {
+          const ang = (n * Math.PI * 2) / 8 + 0.15 * t;
+          islandDot(
+            g,
+            sx + Math.cos(ang) * (u + 1.5 * r),
+            sy + Math.sin(ang) * (u + 1.5 * r),
+            0.4 + 0.2 * Math.sin(2 * t + n),
+            1
+          );
+        }
+      } else {
+        const sx = g.cols * (time === "dawn" ? 0.28 : 0.74);
+        const sy = g.rows * 0.52;
+        islandCircle(g, sx, sy, u, 0.9, time === "dawn" ? 1 : 2);
+        for (let x = 0; x < g.cols; x += 1) {
+          for (let a = 0; a < Math.max(2, Math.round(4 * r)); a += 1) {
+            if ((x + a) % 2 === 0) {
+              islandDot(g, x, sy - a, 0.2 * (1 - a / Math.max(2, 4 * r)), 2);
             }
           }
         }
       }
-      x += (widths[index] + gap) * pitch;
-    });
-  }
-
-  function updateIslandClock(timeText) {
-    if (!islandCanvas) return;
-    if (typeof timeText === "string") {
-      const digits = timeText.replace(/[^0-9:]/g, "");
-      if (digits) islandTimeDigits = digits;
-      if (/pm/i.test(timeText)) islandPeriod = "pm";
-      else if (/am/i.test(timeText)) islandPeriod = "am";
-      if (islandGreeting && islandTimeDigits) {
-        const hourPart = parseInt(islandTimeDigits.split(":")[0], 10) % 12;
-        const hour = hourPart + (islandPeriod === "pm" ? 12 : 0);
-        islandGreeting.textContent =
-          hour < 12 ? "Good morning" : hour < 17 ? "Good afternoon" : "Good evening";
+    }
+    if (o.clouds !== false && time !== "night") {
+      const count = compact ? 2 : 3;
+      const cloudR = Math.max(2, Math.round(6 * r));
+      for (let a = 0; a < count; a += 1) {
+        const cx = islandWrap(islandHash(a, 21) * (g.cols + 40) - t * (0.9 + 0.5 * a), g.cols + 40) - 20;
+        const cy = g.rows * (0.2 + 0.16 * a) + 1;
+        for (let n = -cloudR; n <= cloudR; n += 1) {
+          const hgt = Math.round(0.6 + 1.5 * Math.sqrt(Math.max(0, 1 - (n / cloudR) ** 2)));
+          for (let k = 0; k < hgt; k += 1) {
+            islandDot(g, cx + n, cy - k, time === "day" ? 0.42 : 0.2, 4);
+          }
+        }
       }
     }
-    drawIslandClock();
+  }
+
+  function islandHorseRider(g, cx, groundY, t) {
+    const compact = g.cols < 60;
+    const l = compact ? 0.46 : 1;
+    const shapes = [];
+    const gait = 9.6 * t;
+    const ellipse = (ax, ay, rx, ry, v) => shapes.push({ e: true, ax, ay, rx, ry, v });
+    const capsule = (ax, ay, bx, by, ra, rb, v) =>
+      shapes.push({ e: false, ax, ay, bx, by, ra, rb, v });
+    const leg = (hipX, hipY, phase, stride, legLen, thick, front) => {
+      const i = gait + phase;
+      const swing = (front ? 1.05 : 1.2) * Math.sin(i);
+      const kneeX = hipX + Math.sin(swing) * stride;
+      const kneeY = hipY + Math.cos(swing) * stride;
+      const bend = swing - 1.3 * Math.max(0, Math.cos(i - 0.5)) * (front ? 1 : 0.8);
+      const hoofX = kneeX + Math.sin(bend) * legLen;
+      const hoofY = kneeY + Math.cos(bend) * legLen;
+      capsule(hipX, hipY, kneeX, kneeY, 1.45, 0.9, thick);
+      capsule(kneeX, kneeY, hoofX, hoofY, 0.85, 0.6, thick);
+      capsule(hoofX, hoofY, hoofX + 0.8 + 0.2 * Math.sin(bend), hoofY + 0.4, 0.75, 0.7, thick);
+      return hoofY + 1;
+    };
+    ellipse(0, 0, 6.8, 2.5, 1);
+    ellipse(3.6, 0.3, 3.8, 3, 1);
+    ellipse(-4.8, -0.5, 3, 2.8, 1);
+    capsule(5.2, -1.8, 9.4, -7.8, 2.1, 1.25, 1);
+    capsule(9.4, -8.1, 13.4, -5.4, 1.4, 0.8, 1);
+    ellipse(10.3, -7.1, 1.5, 1.4, 1);
+    capsule(9.3, -9.4, 9, -11.4, 0.55, 0.3, 1);
+    capsule(10.4, -9.2, 10.5, -11, 0.5, 0.3, 0.7);
+    capsule(4.6, -4.2, 7.9, -9.4, 0.75, 0.5, 0.5);
+    const tail0 = 0.8 * Math.sin(1.1 * gait);
+    const tail1 = 1.1 * Math.sin(1.1 * gait + 1);
+    capsule(-7.4, -1.8, -11.4, -1.2 + tail0, 1.1, 0.95, 0.7);
+    capsule(-11.4, -1.2 + tail0, -15.2, 1.6 + tail1, 0.95, 0.45, 0.6);
+    const lowest = Math.max(
+      leg(-5.2, 1.6, 0.5, 4, 4.2, 0.6, false),
+      leg(3.6, 1.8, Math.PI + 1.1, 3.7, 4, 0.6, true),
+      leg(-5.8, 1.6, 0, 4, 4.2, 1, false),
+      leg(4.8, 1.8, Math.PI + 0.6, 3.7, 4, 1, true)
+    );
+    const bob = -1.5 * Math.abs(Math.sin(0.5 * gait + 0.3));
+    const tilt = 0.05 * Math.sin(0.5 * gait + 0.3);
+    const cy = groundY - (lowest - 0.4 - bob) * l;
+    for (let k = 0; k < shapes.length; k += 1) {
+      const s = shapes[k];
+      s.ax *= l;
+      s.ay *= l;
+      s.bx = (s.bx || 0) * l;
+      s.by = (s.by || 0) * l;
+      s.ra = (s.ra || 0) * l;
+      s.rb = (s.rb || 0) * l;
+      s.rx = (s.rx || 0) * l;
+      s.ry = (s.ry || 0) * l;
+    }
+    const cos = Math.cos(tilt);
+    const sin = Math.sin(tilt);
+    const minX = Math.floor(cx - 20 * l);
+    const maxX = Math.ceil(cx + 19 * l);
+    const minY = Math.floor(cy - 15 * l);
+    const maxY = Math.ceil(groundY + 1);
+    for (let y = minY; y <= maxY; y += 1) {
+      for (let x = minX; x <= maxX; x += 1) {
+        let sum = 0;
+        for (let sy = 0; sy < 3; sy += 1) {
+          for (let sx = 0; sx < 3; sx += 1) {
+            const oy = y - 0.5 + (sy + 0.5) / 3 - cy;
+            const ox = x - 0.5 + (sx + 0.5) / 3 - cx;
+            const lx = ox * cos + oy * sin;
+            const ly = -ox * sin + oy * cos;
+            let v = 0;
+            for (let k = 0; k < shapes.length; k += 1) {
+              const s = shapes[k];
+              if (s.v <= v) continue;
+              if (s.e) {
+                const dx = (lx - s.ax) / s.rx;
+                const dy = (ly - s.ay) / s.ry;
+                if (dx * dx + dy * dy <= 1) v = s.v;
+              } else {
+                const dx = s.bx - s.ax;
+                const dy = s.by - s.ay;
+                let p = ((lx - s.ax) * dx + (ly - s.ay) * dy) / (dx * dx + dy * dy || 1);
+                p = p < 0 ? 0 : p > 1 ? 1 : p;
+                const qx = s.ax + dx * p - lx;
+                const qy = s.ay + dy * p - ly;
+                const rr = s.ra + (s.rb - s.ra) * p;
+                if (qx * qx + qy * qy <= rr * rr) v = s.v;
+              }
+            }
+            sum += v;
+          }
+        }
+        if (sum > 0.5) islandDot(g, x, y, sum / 9, 0);
+      }
+    }
+  }
+
+  function islandSceneHorse(g, t, time) {
+    const compact = g.cols < 60;
+    const ground = g.rows - (compact ? 3 : 4);
+    const scrollFar = compact ? 12 : 18;
+    islandSky(g, t, time, {
+      stars: compact ? 9 : 30,
+      maxY: g.rows * (compact ? 0.5 : 0.55),
+      seed: 1,
+    });
+    if (!compact) {
+      for (let x = 0; x < g.cols; x += 1) {
+        const y = Math.round(
+          g.rows * 0.67 -
+            (0.6 * islandTri((x + 4 * t) / 38) + 0.4 * islandTri((x + 4 * t) / 17 + 1.3)) * 11
+        );
+        islandDot(g, x, y, 0.34, 6);
+        islandDot(g, x, y + 1, 0.16, 6);
+      }
+      const lineY = (x) =>
+        g.rows -
+        9 +
+        2.2 * Math.sin((x + 11 * t) * 0.07) +
+        0.9 * Math.sin((x + 11 * t) * 0.19);
+      for (let x = 0; x < g.cols; x += 1) {
+        const a = Math.round(lineY(x));
+        const b = Math.round(lineY(x + 1));
+        const lo = Math.min(a, b);
+        const hi = Math.max(a, b);
+        for (let y = lo; y <= hi; y += 1) islandDot(g, x, y, 0.4, 6);
+      }
+      for (let i = 0; i < 12; i += 1) {
+        const px = islandWrap(13 * i + 8 * islandHash(i, 5) - 24 * t, g.cols + 24) - 6;
+        const art = islandHash(i, 1) > 0.3 ? ISLAND_PINE_TALL : ISLAND_PINE_SMALL;
+        islandBitmap(g, art, Math.round(px), g.rows - 14, 0.45, 5);
+      }
+    }
+    for (let a = 0; a < 2; a += 1) {
+      for (let x = 0; x < g.cols; x += 1) {
+        const y = g.rows - (compact ? 2 : 3) + a;
+        if (Math.floor(x + t * (compact ? 16 : 26) * (a === 0 ? 1 : 0.6)) % (a === 0 ? 2 : 3) === 0) {
+          islandDot(g, x, y, a === 0 ? 0.55 : 0.22, 0);
+        }
+      }
+    }
+    const plants = compact ? 5 : 9;
+    for (let i = 0; i < plants; i += 1) {
+      const px = islandWrap(i * (compact ? 11 : 17) + 9 * islandHash(i, 2) - t * scrollFar, g.cols + 24) - 6;
+      const tall = islandHash(i, 7) > 0.35;
+      const art = tall
+        ? compact
+          ? [" # ", "###", " # "]
+          : ISLAND_PLANT_TALL
+        : compact
+          ? ["###"]
+          : ISLAND_PLANT_SMALL;
+      islandBitmap(
+        g,
+        art,
+        Math.round(px),
+        tall ? g.rows - (compact ? 6 : 9) : g.rows - (compact ? 4 : 7),
+        0.8,
+        5
+      );
+    }
+    for (let i = 0; i < (compact ? 2 : 4); i += 1) {
+      const fx = islandWrap(33 * i + 9 - t * (compact ? 12 : 18), g.cols + 24) - 6;
+      islandDot(g, fx + 6, ground + 1, 0.5 + 0.4 * Math.sin(5 * t + 2 * i), 7);
+    }
+    islandHorseRider(g, g.cols * (0.45 + 0.1 * Math.sin(0.35 * t)), ground, t);
+  }
+
+  function islandBoat(g, bx, by, tilt, compact, lum) {
+    const hull = compact ? ["########", ".######."] : ["###############", ".#############.", "..###########.."];
+    const mastH = compact ? 7 : 12;
+    const sailH = compact ? 6 : 11;
+    const sailW = compact ? 3 : 6;
+    const jibH = compact ? 4 : 8;
+    const jibW = compact ? 2 : 4;
+    islandBitmap(g, hull, Math.round(bx - hull[0].length / 2), by, lum, 0);
+    for (let l = 0; l < mastH; l += 1) {
+      islandDot(g, Math.round(bx + tilt * l) - 1, by - 1 - l, 0.4 * lum, 0);
+    }
+    for (let l = 0; l < sailH; l += 1) {
+      const w = Math.round(sailW * (1 - l / sailH));
+      for (let i = 1; i <= w; i += 1) {
+        islandDot(g, Math.round(bx + tilt * l) + i, by - 2 - l, lum, 0);
+      }
+    }
+    for (let l = 0; l < jibH; l += 1) {
+      const w = Math.round(jibW * (1 - l / jibH));
+      for (let i = 1; i <= w; i += 1) {
+        islandDot(g, Math.round(bx + tilt * l) - 1 - i, by - 2 - l, 0.75 * lum, 0);
+      }
+    }
+  }
+
+  function islandSceneSailboat(g, t, time) {
+    const compact = g.cols < 60;
+    const horizon = Math.round(g.rows * (compact ? 0.46 : 0.58));
+    const waveStep = compact ? 2 : 5;
+    const waveCount = compact ? 2 : 3;
+    const amp = compact ? 0.5 : 1;
+    const waveY = (w, x, tt) =>
+      horizon +
+      (compact ? 2 : 3) +
+      w * waveStep +
+      (Math.sin(x * (0.11 - 0.02 * w) + tt * (1.4 + 0.5 * w) + 2 * w) * (1.1 + 0.55 * w) +
+        0.5 * Math.sin(0.27 * x - 1.1 * tt + w)) *
+        amp;
+    islandSky(g, t, time, {
+      stars: compact ? 8 : 26,
+      maxY: horizon - (compact ? 2 : 4),
+      seed: 3,
+    });
+    if (time === "night") {
+      for (let y = horizon + 1; y < g.rows - (compact ? 2 : 0); y += 2) {
+        const n = (y - horizon) / (g.rows - horizon);
+        islandDot(g, 0.86 * g.cols + Math.sin(1.3 * y + 2 * t) * (1 + 3 * n), y, 0.45 * (1 - n), 3);
+      }
+    }
+    for (let x = 0; x < g.cols; x += 3) {
+      islandDot(g, x, horizon, time === "day" ? 0.3 : 0.18, 5);
+    }
+    for (let w = 0; w < waveCount; w += 1) {
+      const lum = 0.28 + 0.2 * w + 0.12 * (time === "day" ? 1 : 0);
+      for (let x = 0; x < g.cols; x += 1) {
+        const y = waveY(w, x, t);
+        const prev = x === 0 ? y : waveY(w, x - 1, t);
+        const lo = Math.round(Math.min(prev, y));
+        const hi = Math.round(Math.max(prev, y));
+        for (let yy = lo; yy <= hi; yy += 1) islandDot(g, x, yy, lum, 5);
+      }
+    }
+    const bx = g.cols * (compact ? 0.42 : 0.4) + Math.sin(0.3 * t) * (compact ? 1.5 : 3);
+    const tilt = Math.max(-0.4, Math.min(0.4, 0.18 * (waveY(0, bx + 1, t) - waveY(0, bx - 1, t))));
+    const by = Math.round(waveY(0, bx, t)) - (compact ? 1 : 3);
+    islandBoat(g, bx, by, tilt, compact, 1);
+    for (let i = 0; i < (compact ? 3 : 6); i += 1) {
+      islandDot(
+        g,
+        bx - (compact ? 4 : 7.5) - 2 - 2.2 * i - (Math.floor(5 * t) % 2),
+        by + (compact ? 2 : 3) + (i % 2),
+        0.4 - 0.05 * i,
+        0
+      );
+    }
+    for (let i = 0; i < (compact ? 1 : 2); i += 1) {
+      const ox = islandWrap(17 * i - 7 * t, g.cols + 30) - 8;
+      const oy = Math.round(g.rows * (compact ? 0.18 : 0.2)) + i * 2;
+      for (let k = 0; k < 3; k += 1) {
+        islandDot(g, ox + k * 2, oy - (k === 1 ? 1 : 0), 0.5, 0);
+        islandDot(g, ox + k * 2 + 1, oy + 1, 0.35, 0);
+      }
+    }
+  }
+
+  function islandSceneRocket(g, t, time) {
+    const compact = g.cols < 60;
+    islandSky(g, t, time, {
+      stars: compact ? 10 : 34,
+      maxY: g.rows * 0.72,
+      seed: 2,
+      clouds: time !== "night",
+    });
+    for (let i = 0; i < (compact ? 8 : 26); i += 1) {
+      const sx = islandWrap(
+        islandHash(i, 31) * g.cols - t * (6 + 10 * islandHash(i, 32)),
+        g.cols
+      );
+      const sy = islandHash(i, 33) * g.rows;
+      islandDot(g, sx, sy, 0.16 + 0.18 * islandHash(i, 34), 4);
+    }
+    const cx = Math.round(g.cols * 0.52 + Math.sin(t * 1.3) * (compact ? 1 : 2));
+    const cy = Math.round(g.rows * 0.42 + Math.sin(t * 0.9) * (compact ? 1 : 2));
+    const art = compact ? ISLAND_ROCKET_SMALL : ISLAND_ROCKET_BIG;
+    const ox = cx - Math.floor(art[0].length / 2);
+    const oy = cy - Math.floor(art.length / 2);
+    const fy = oy + art.length;
+    const flameLen = compact ? 5 : 9;
+    for (let i = 0; i < (compact ? 6 : 16); i += 1) {
+      const age = (t * (compact ? 1.2 : 1.4) + i / (compact ? 6 : 16)) % 1;
+      const px = cx + Math.round(Math.sin(t * 18 + i * 1.7) * (0.6 + age * 1.6));
+      const py = fy + 1 + Math.round(age * (compact ? 3 : 8));
+      islandDot(g, px, py, (1 - age) * 0.75, age < 0.3 ? 1 : age < 0.6 ? 2 : 5);
+    }
+    islandBitmap(g, art, ox, oy, 1, 0);
+    islandDot(g, cx, cy - (compact ? 1 : 2), 1, 8);
+    for (let k = 0; k < flameLen; k += 1) {
+      const t0 = k / flameLen;
+      const half = Math.round((1 - t0) * (compact ? 1.5 : 3.2));
+      const wob = Math.round(Math.sin(t * 24 + k * 1.1) * (0.4 + t0 * 0.9));
+      const lum = (1 - t0) * 0.95;
+      const col = k < 2 ? 6 : k < 4 ? 1 : k < 6 ? 2 : 5;
+      for (let dx = -half; dx <= half; dx += 1) {
+        islandDot(g, cx + wob + dx, fy + k, lum * (dx === 0 ? 1 : 0.72), dx === 0 ? col : col === 6 ? 1 : col);
+      }
+    }
+  }
+
+  function islandSceneFireworks(g, t, time) {
+    const compact = g.cols < 60;
+    const skyTime = time === "day" ? "dusk" : time;
+    islandSky(g, t, skyTime, {
+      stars: compact ? 8 : 20,
+      maxY: g.rows * 0.5,
+      celestial: false,
+      clouds: false,
+      seed: 7,
+    });
+    let x = 0;
+    let bi = 0;
+    while (x < g.cols) {
+      const w = (compact ? 3 : 5) + Math.floor(islandHash(bi, 11) * (compact ? 4 : 7));
+      const h = Math.max(
+        2,
+        Math.round(
+          g.rows *
+            (compact
+              ? 0.12 + 0.16 * islandHash(bi, 12)
+              : 0.08 + 0.15 * islandHash(bi, 12))
+        )
+      );
+      for (let yy = g.rows - h; yy < g.rows; yy += 1) {
+        for (let xx = x; xx < Math.min(g.cols, x + w); xx += 1) {
+          islandDot(g, xx, yy, 0.14, 9);
+        }
+      }
+      for (let xx = x; xx < Math.min(g.cols, x + w); xx += 1) {
+        islandDot(g, xx, g.rows - h, 0.34, 9);
+      }
+      if (!compact) {
+        for (let yy = g.rows - h + 2; yy < g.rows - 1; yy += 3) {
+          for (let xx = x + 1; xx < x + w - 1; xx += 2) {
+            if (islandHash(xx, yy) < 0.3) islandDot(g, xx, yy, 0.58, 6);
+          }
+        }
+      }
+      x += w;
+      bi += 1;
+    }
+    const bursts = compact ? 2 : 3;
+    for (let b = 0; b < bursts; b += 1) {
+      const phase = (t * (compact ? 0.42 : 0.34) + b / bursts) % 1;
+      const bx = g.cols * (0.34 + 0.5 * islandHash(b + 3, 51));
+      const by = g.rows * (0.2 + 0.22 * islandHash(b + 7, 52));
+      const tint = 5 + ((b + Math.floor(t * 0.25)) % 4);
+      if (phase < 0.16) {
+        const p = phase / 0.16;
+        const y = g.rows - 2 - (g.rows - 2 - by) * p;
+        for (let k = 0; k < (compact ? 2 : 4); k += 1) {
+          islandDot(
+            g,
+            bx + Math.sin((p - k * 0.05) * 18) * 0.8,
+            y + k,
+            (1 - k * 0.22) * 0.9,
+            k === 0 ? 0 : k === 1 ? 6 : 1
+          );
+        }
+      } else {
+        const p = (phase - 0.16) / 0.84;
+        const fade = Math.pow(1 - p, 1.25);
+        const maxR = (compact ? 4.2 : 13) * (0.72 + 0.28 * islandHash(b + 5, 53));
+        const radius = maxR * Math.pow(p, 0.45);
+        const rays = compact ? 12 : 24;
+        for (let i = 0; i < rays; i += 1) {
+          const ang = (i / rays) * Math.PI * 2 + b * 0.9;
+          const rayLen = radius * (0.7 + 0.3 * islandHash(i + b * 13, 54));
+          const steps = compact ? 2 : 3;
+          for (let k = 0; k < steps; k += 1) {
+            const rr = rayLen * (1 - k * (0.28 + 0.12 * p));
+            const lum = fade * (0.95 - k * 0.3);
+            if (lum > 0.06) {
+              islandDot(
+                g,
+                bx + Math.cos(ang) * rr,
+                by + Math.sin(ang) * rr + p * p * (compact ? 1.2 : 2.6),
+                lum,
+                k === 0 ? 0 : tint
+              );
+            }
+          }
+        }
+        if (p < 0.18) {
+          islandCircle(g, bx, by, compact ? 0.9 : 1.8, (1 - p / 0.18) * 0.95, 0);
+        }
+      }
+    }
+  }
+
+  function islandDrawScene(name, g, t, time) {
+    if (name === "sailboat") islandSceneSailboat(g, t, time);
+    else if (name === "rocket") islandSceneRocket(g, t, time);
+    else if (name === "fireworks") islandSceneFireworks(g, t, time);
+    else islandSceneHorse(g, t, time);
+  }
+
+  function islandPaint(ctx, grid, palette, opts) {
+    const cols = grid.cols;
+    const rows = grid.rows;
+    ctx.clearRect(0, 0, opts.cssW, opts.cssH);
+    const buckets = [];
+    for (let i = 0; i < palette.length * 8; i += 1) buckets.push([]);
+    for (let i = 0; i < grid.lum.length; i += 1) {
+      const lum = grid.lum[i];
+      if (lum < 0.05) continue;
+      const level = Math.min(7, Math.round(8 * lum - 0.5));
+      if (level < 0) continue;
+      const ci = grid.col[i];
+      if (ci >= palette.length) continue;
+      buckets[ci * 8 + level].push(i);
+    }
+    for (let ci = 0; ci < palette.length; ci += 1) {
+      for (let level = 0; level < 8; level += 1) {
+        const list = buckets[ci * 8 + level];
+        if (!list.length) continue;
+        ctx.globalAlpha = (level + 1) / 8;
+        ctx.fillStyle = palette[ci];
+        ctx.beginPath();
+        for (let k = 0; k < list.length; k += 1) {
+          const idx = list[k];
+          const px = (opts.offsetX || 0) + ((idx % cols) + 0.5) * opts.pitchX;
+          const py = (opts.offsetY || 0) + (Math.floor(idx / cols) + 0.5) * opts.pitchY;
+          ctx.moveTo(px + opts.radius, py);
+          ctx.arc(px, py, opts.radius, 0, Math.PI * 2);
+        }
+        ctx.fill();
+      }
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function islandDraw() {
+    if (!islandStage || !islandStrip || !islandFull) return;
+    const scene = ISLAND_SCENES[islandSceneIndex];
+    const palette = ISLAND_PALETTES[scene];
+    const t = prefersReduced ? 0 : islandAnimTime;
+    const sctx = islandStrip.getContext("2d");
+    if (sctx) {
+      const sw = islandStrip.width / islandDpr;
+      const sh = islandStrip.height / islandDpr;
+      sctx.setTransform(islandDpr, 0, 0, islandDpr, 0, 0);
+      const stripGrid = islandGrid(42, 13);
+      islandDrawScene(scene, stripGrid, t, islandTimeOfDay);
+      islandPaint(sctx, stripGrid, palette, {
+        cssW: sw,
+        cssH: sh,
+        pitchX: islandDp,
+        pitchY: islandDp,
+        radius: islandDp * 0.38,
+        offsetX: (sw - 42 * islandDp) / 2,
+        offsetY: (sh - 13 * islandDp) / 2,
+      });
+    }
+    if (islandOpen || islandFullDirty || !islandFullPainted) {
+      const fctx = islandFull.getContext("2d");
+      if (fctx) {
+        const w = islandFull.width / islandDpr;
+        const h = islandFull.height / islandDpr;
+        fctx.setTransform(islandDpr, 0, 0, islandDpr, 0, 0);
+        const fullGrid = islandGrid(112, 51);
+        islandDrawScene(scene, fullGrid, t, islandTimeOfDay);
+        islandPaint(fctx, fullGrid, palette, {
+          cssW: w,
+          cssH: h,
+          pitchX: w / 112,
+          pitchY: h / 51,
+          radius: islandDp * 0.38,
+          offsetX: 0,
+          offsetY: 0,
+        });
+      }
+      islandFullDirty = false;
+      islandFullPainted = true;
+    }
+  }
+
+  function islandLayout() {
+    if (!islandStage || !islandStrip || !islandFull) return;
+    const w = islandStage.clientWidth;
+    const h = islandStage.clientHeight;
+    if (w < 2 || h < 2) return;
+    islandDpr = Math.min(window.devicePixelRatio || 1, 2);
+    islandDp = w / 112;
+    islandStage.style.setProperty("--dp", islandDp + "px");
+    const sw = islandDp * 44.71;
+    const sh = islandDp * 13.44;
+    islandStrip.width = Math.max(1, Math.round(sw * islandDpr));
+    islandStrip.height = Math.max(1, Math.round(sh * islandDpr));
+    islandFull.width = Math.max(1, Math.round(w * islandDpr));
+    islandFull.height = Math.max(1, Math.round(h * islandDpr));
+    islandFullDirty = true;
+    islandDraw();
+  }
+
+  function islandLoop(now) {
+    islandRaf = 0;
+    if (!island || prefersReduced) return;
+    islandRaf = window.requestAnimationFrame(islandLoop);
+    if (document.hidden) {
+      islandLast = now;
+      return;
+    }
+    if (!islandLast) islandLast = now;
+    const dt = Math.min(0.1, (now - islandLast) / 1000);
+    islandLast = now;
+    islandAnimTime += dt;
+    if (now - islandLastDraw >= 1000 / 12 - 2) {
+      islandLastDraw = now;
+      islandDraw();
+    }
+  }
+
+  function islandStart() {
+    if (prefersReduced || islandRaf) return;
+    islandLast = 0;
+    islandRaf = window.requestAnimationFrame(islandLoop);
+  }
+
+  function islandUpdateClock() {
+    if (!islandStage) return;
+    const now = new Date();
+    let timeText = "";
+    let hour24 = now.getHours();
+    if (islandTimeFmt && islandHourFmt) {
+      timeText = islandTimeFmt.format(now).replace(/\u202f/g, " ").replace(/\s+/g, " ");
+      hour24 = parseInt(islandHourFmt.format(now), 10) || 0;
+    } else {
+      const h = now.getHours();
+      timeText = `${h % 12 || 12}:${String(now.getMinutes()).padStart(2, "0")} ${h >= 12 ? "PM" : "AM"}`;
+    }
+    let timeOfDay = "night";
+    if (hour24 >= 5 && hour24 < 8) timeOfDay = "dawn";
+    else if (hour24 >= 8 && hour24 < 17) timeOfDay = "day";
+    else if (hour24 >= 17 && hour24 < 20) timeOfDay = "dusk";
+    let greeting = "Good night";
+    if (timeOfDay === "dawn") greeting = "Good morning";
+    else if (timeOfDay === "day") greeting = hour24 < 12 ? "Good morning" : "Good afternoon";
+    else if (timeOfDay === "dusk") greeting = "Good evening";
+    if (islandTimeOfDay !== timeOfDay) {
+      islandTimeOfDay = timeOfDay;
+      islandStage.setAttribute("data-time", timeOfDay);
+      islandFullDirty = true;
+    }
+    if (islandGreeting) islandGreeting.textContent = greeting;
+    if (islandTimeEl) {
+      islandTimeEl.textContent = timeText;
+      islandTimeEl.setAttribute("datetime", `${String(hour24).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
+    }
+    if (islandHourHand) {
+      islandHourHand.style.transform = `rotate(${(hour24 % 12) * 30 + now.getMinutes() * 0.5}deg)`;
+    }
+    if (islandMinuteHand) {
+      islandMinuteHand.style.transform = `rotate(${now.getMinutes() * 6}deg)`;
+    }
+    islandDraw();
+  }
+
+  function islandRestartSceneTimer() {
+    if (islandSceneTimer) window.clearInterval(islandSceneTimer);
+    islandSceneTimer = 0;
+    if (prefersReduced) return;
+    islandSceneTimer = window.setInterval(() => {
+      if (islandOpen || document.hidden) return;
+      islandSetScene(islandSceneIndex + 1, false);
+    }, 7000);
+  }
+
+  function islandSetScene(index, resetTimer) {
+    if (!islandStage) return;
+    islandSceneIndex =
+      ((index % ISLAND_SCENES.length) + ISLAND_SCENES.length) % ISLAND_SCENES.length;
+    islandStage.setAttribute("data-scene", ISLAND_SCENES[islandSceneIndex]);
+    islandAnimTime = 0;
+    islandFullDirty = true;
+    islandDraw();
+    if (resetTimer) islandRestartSceneTimer();
   }
 
   function setIsland(open, returnFocus) {
-    if (!island || !islandShell || !islandToggle || !islandPanel) return;
+    if (!island || !islandStage || !islandPill) return;
     if (open === islandOpen) return;
     islandOpen = open;
-    islandShell.setAttribute("data-open", open ? "true" : "false");
-    islandToggle.setAttribute("aria-expanded", open ? "true" : "false");
-    islandToggle.setAttribute("aria-label", open ? "Close quick menu" : "Open quick menu");
+    islandStage.setAttribute("data-open", open ? "true" : "false");
+    island.setAttribute("data-open", open ? "true" : "false");
+    islandPill.setAttribute("aria-expanded", open ? "true" : "false");
+    islandPill.setAttribute("aria-label", open ? "Close dot display" : "Open dot display");
+    if (islandOrb) {
+      islandOrb.setAttribute("aria-label", open ? "Close dot display" : "Open dot display");
+    }
+    if (islandControls) {
+      islandControls.setAttribute("aria-hidden", open ? "false" : "true");
+      if (open) islandControls.removeAttribute("inert");
+      else islandControls.setAttribute("inert", "");
+    }
     if (open) {
-      islandPanel.removeAttribute("inert");
-      islandPanel.setAttribute("aria-hidden", "false");
       if (typeof setMenu === "function" && menuOpen) setMenu(false);
       playSound("open");
-      window.setTimeout(() => {
-        if (!islandOpen) return;
-        const closeButton = island.querySelector("[data-island-close]");
-        if (closeButton) closeButton.focus({ preventScroll: true });
-      }, 80);
+      islandFullDirty = true;
+      islandDraw();
+      if (returnFocus === "pill" || returnFocus === true) {
+        window.setTimeout(() => {
+          if (islandOpen && islandPill) islandPill.focus({ preventScroll: true });
+        }, 40);
+      }
     } else {
-      islandPanel.setAttribute("inert", "");
-      islandPanel.setAttribute("aria-hidden", "true");
       playSound("close");
-      if (returnFocus !== false) islandToggle.focus({ preventScroll: true });
+      if (returnFocus !== false) islandPill.focus({ preventScroll: true });
+      islandRestartSceneTimer();
     }
+    islandStart();
   }
 
-  if (island && islandToggle) {
-    islandToggle.addEventListener("click", () => setIsland(!islandOpen));
-    islandCloseButtons.forEach((button) => {
-      button.addEventListener("click", () => setIsland(false));
+  if (island && islandStage && islandPill) {
+    islandPill.addEventListener("click", () => {
+      setIsland(!islandOpen, false);
     });
-    island.querySelectorAll("a").forEach((link) => {
-      link.addEventListener("click", () => setIsland(false, false));
-    });
+    if (islandOrb) {
+      islandOrb.addEventListener("click", () => {
+        setIsland(true, "pill");
+      });
+    }
+    if (islandPrev) {
+      islandPrev.addEventListener("click", (event) => {
+        event.stopPropagation();
+        playSound("tap", 0.7);
+        islandSetScene(islandSceneIndex - 1, true);
+      });
+    }
+    if (islandNext) {
+      islandNext.addEventListener("click", (event) => {
+        event.stopPropagation();
+        playSound("tap", 0.7);
+        islandSetScene(islandSceneIndex + 1, true);
+      });
+    }
     document.addEventListener("pointerdown", (event) => {
       if (!islandOpen) return;
       if (event.target instanceof Node && !island.contains(event.target)) {
@@ -493,13 +1220,22 @@
         setIsland(false);
       }
     });
-    if (!prefersReduced) {
-      window.setInterval(() => {
-        islandColonOn = !islandColonOn;
-        drawIslandClock();
-      }, 1000);
+    window.addEventListener("resize", islandLayout);
+    if ("ResizeObserver" in window) {
+      const islandResizeObserver = new ResizeObserver(() => islandLayout());
+      islandResizeObserver.observe(islandStage);
     }
-    window.addEventListener("resize", drawIslandClock);
+    document.addEventListener("visibilitychange", () => {
+      if (!document.hidden) {
+        islandLast = 0;
+        islandStart();
+      }
+    });
+    islandUpdateClock();
+    islandLayout();
+    islandRestartSceneTimer();
+    islandStart();
+    islandClockTimer = window.setInterval(islandUpdateClock, 15000);
   }
 
   /* Lagos clock */
@@ -526,7 +1262,6 @@
         const wrap = el.closest(".clock");
         if (wrap) wrap.classList.add("is-ready");
       });
-      updateIslandClock(text);
     };
 
     const scheduleClock = () => {
@@ -581,6 +1316,144 @@
       window.setTimeout(() => {
         revealEls.forEach((el) => el.classList.add("is-visible"));
       }, 6000);
+    }
+  }
+
+  /* Cover videos */
+
+  const coverVideos = Array.from(document.querySelectorAll("[data-cover-video]"));
+  const motionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const saveData = !!(navigator.connection && navigator.connection.saveData);
+  let coverMotion = !prefersReduced && !motionQuery.matches && !saveData;
+
+  function playVideo(video) {
+    if (!video || !coverMotion) return;
+    video.muted = true;
+    const attempt = video.play();
+    if (attempt && typeof attempt.catch === "function") {
+      attempt.catch(() => {});
+    }
+  }
+
+  function pauseVideo(video) {
+    if (!video) return;
+    if (!video.paused) video.pause();
+  }
+
+  if (coverVideos.length) {
+    coverVideos.forEach((video) => {
+      video.muted = true;
+      video.loop = true;
+      video.playsInline = true;
+    });
+
+    if (coverMotion && "IntersectionObserver" in window) {
+      const coverObserver = new IntersectionObserver(
+        (entries) => {
+          entries.forEach((entry) => {
+            if (entry.isIntersecting) playVideo(entry.target);
+            else pauseVideo(entry.target);
+          });
+        },
+        { threshold: 0.2, rootMargin: "80px 0px" }
+      );
+      coverVideos.forEach((video) => coverObserver.observe(video));
+    } else if (coverMotion) {
+      coverVideos.forEach(playVideo);
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        coverVideos.forEach(pauseVideo);
+      } else {
+        coverVideos.forEach((video) => {
+          const rect = video.getBoundingClientRect();
+          if (rect.bottom > 0 && rect.top < window.innerHeight) playVideo(video);
+        });
+      }
+    });
+  }
+
+  if (motionQuery.addEventListener) {
+    motionQuery.addEventListener("change", (event) => {
+      coverMotion = !event.matches && !saveData;
+      if (!coverMotion) coverVideos.forEach(pauseVideo);
+    });
+  }
+
+  /* Hero monitor reel */
+
+  const heroVideo = document.querySelector("[data-hero-video]");
+  if (heroVideo) {
+    let clips = [];
+    try {
+      clips = JSON.parse(heroVideo.getAttribute("data-hero-clips") || "[]");
+    } catch (_) {
+      clips = [];
+    }
+
+    if (coverMotion && clips.length > 1) {
+      let clipIndex = 0;
+      let heroStarted = false;
+      let switching = false;
+      let heroVisible = true;
+
+      const loadClip = (index) => {
+        const clip = clips[index];
+        if (!clip) return;
+        clipIndex = index;
+        heroVideo.setAttribute("poster", clip.poster);
+        while (heroVideo.firstChild) heroVideo.removeChild(heroVideo.firstChild);
+        const source = document.createElement("source");
+        source.src = clip.src;
+        source.type = "video/mp4";
+        heroVideo.appendChild(source);
+        heroVideo.load();
+      };
+
+      const advanceHero = () => {
+        if (switching) return;
+        switching = true;
+        heroVideo.classList.add("is-switching");
+        window.setTimeout(() => {
+          loadClip((clipIndex + 1) % clips.length);
+          window.setTimeout(() => {
+            heroVideo.classList.remove("is-switching");
+            switching = false;
+            if (heroVisible) playVideo(heroVideo);
+          }, 160);
+        }, 240);
+      };
+
+      heroVideo.muted = true;
+      heroVideo.playsInline = true;
+      heroVideo.addEventListener("ended", advanceHero);
+
+      const startHero = () => {
+        if (heroStarted) return;
+        heroStarted = true;
+        playVideo(heroVideo);
+      };
+
+      if ("IntersectionObserver" in window) {
+        const heroObserver = new IntersectionObserver(
+          (entries) => {
+            entries.forEach((entry) => {
+              heroVisible = entry.isIntersecting;
+              if (heroVisible) {
+                if (!heroStarted) startHero();
+                else playVideo(heroVideo);
+              } else {
+                pauseVideo(heroVideo);
+              }
+            });
+          },
+          { threshold: 0.25 }
+        );
+        heroObserver.observe(heroVideo);
+      } else {
+        startHero();
+      }
     }
   }
 
