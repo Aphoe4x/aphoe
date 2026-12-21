@@ -1381,83 +1381,591 @@
     });
   }
 
-  /* Hero monitor reel */
+    /* Hero standby monitor */
 
-  const heroVideo = document.querySelector("[data-hero-video]");
-  if (heroVideo) {
-    let clips = [];
+  const standby = document.querySelector("[data-hero-standby]");
+  const standbyBtn = document.querySelector("[data-hero-next]");
+  if (standby) {
+    const pagesWrap = standby.querySelector("[data-hero-pages]");
+    const facesWrap = standby.querySelector("[data-hero-faces]");
+    const photoLayer = standby.querySelector("[data-hero-photos-layer]");
+    const dotsEl = standby.querySelector("[data-hero-dots]");
+    const timeEl = standby.querySelector("[data-hero-time]");
+    const dateEl = standby.querySelector("[data-hero-date]");
+    const hourHand = standby.querySelector("[data-hero-hour]");
+    const minuteHand = standby.querySelector("[data-hero-minute]");
+    const secondHand = standby.querySelector("[data-hero-second]");
+    const widgetHour = standby.querySelector("[data-hero-widget-hour]");
+    const widgetMinute = standby.querySelector("[data-hero-widget-minute]");
+    const widgetSecond = standby.querySelector("[data-hero-widget-second]");
+    const weekdayEl = standby.querySelector("[data-hero-weekday]");
+    const dayEl = standby.querySelector("[data-hero-day]");
+    const monthEl = standby.querySelector("[data-hero-month]");
+    const calGridEl = standby.querySelector("[data-hero-cal-grid]");
+
+    const pageEls = {};
+    Array.from(standby.querySelectorAll("[data-hero-page]")).forEach((el) => {
+      pageEls[el.getAttribute("data-hero-page")] = el;
+    });
+    const faceEls = Array.from(standby.querySelectorAll("[data-hero-face]"));
+    const stackEls = Array.from(standby.querySelectorAll("[data-hero-stack]"));
+    const stackDotEls = Array.from(standby.querySelectorAll("[data-hero-stack-dots]"));
+
+    const MONTH_NAMES = [
+      "January", "February", "March", "April", "May", "June",
+      "July", "August", "September", "October", "November", "December",
+    ];
+    const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+
+    let lagosFormat = null;
     try {
-      clips = JSON.parse(heroVideo.getAttribute("data-hero-clips") || "[]");
+      lagosFormat = new Intl.DateTimeFormat("en-GB", {
+        timeZone: "Africa/Lagos",
+        weekday: "long",
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+        hour: "numeric",
+        minute: "2-digit",
+        second: "2-digit",
+        hourCycle: "h23",
+      });
     } catch (_) {
-      clips = [];
+      lagosFormat = null;
     }
 
-    if (coverMotion && clips.length > 1) {
-      let clipIndex = 0;
-      let heroStarted = false;
-      let switching = false;
-      let heroVisible = true;
-
-      const loadClip = (index) => {
-        const clip = clips[index];
-        if (!clip) return;
-        clipIndex = index;
-        heroVideo.setAttribute("poster", clip.poster);
-        while (heroVideo.firstChild) heroVideo.removeChild(heroVideo.firstChild);
-        const source = document.createElement("source");
-        source.src = clip.src;
-        source.type = "video/mp4";
-        heroVideo.appendChild(source);
-        heroVideo.load();
+    const readLagos = () => {
+      const now = new Date();
+      if (lagosFormat) {
+        const parts = lagosFormat.formatToParts(now);
+        const map = {};
+        parts.forEach((part) => {
+          map[part.type] = part.value;
+        });
+        const day = parseInt(map.day, 10) || now.getDate();
+        const hour = (parseInt(map.hour, 10) || 0) % 24;
+        const minute = parseInt(map.minute, 10) || 0;
+        const second = parseInt(map.second, 10) || 0;
+        const month = map.month || MONTH_NAMES[now.getMonth()];
+        const weekday = map.weekday || DAY_NAMES[now.getDay()];
+        return {
+          day: day,
+          h: hour,
+          m: minute,
+          s: second,
+          month: month,
+          monthIndex: Math.max(0, MONTH_NAMES.indexOf(month)),
+          year: parseInt(map.year, 10) || now.getFullYear(),
+          weekday: weekday,
+          weekdayShort: weekday.slice(0, 3),
+          ms: now.getMilliseconds(),
+        };
+      }
+      return {
+        day: now.getDate(),
+        h: now.getHours(),
+        m: now.getMinutes(),
+        s: now.getSeconds(),
+        month: MONTH_NAMES[now.getMonth()],
+        monthIndex: now.getMonth(),
+        year: now.getFullYear(),
+        weekday: DAY_NAMES[now.getDay()],
+        weekdayShort: DAY_NAMES[now.getDay()].slice(0, 3),
+        ms: now.getMilliseconds(),
       };
+    };
 
-      const advanceHero = () => {
-        if (switching) return;
-        switching = true;
-        heroVideo.classList.add("is-switching");
-        window.setTimeout(() => {
-          loadClip((clipIndex + 1) % clips.length);
-          window.setTimeout(() => {
-            heroVideo.classList.remove("is-switching");
-            switching = false;
-            if (heroVisible) playVideo(heroVideo);
-          }, 160);
-        }, 240);
-      };
+    /* Photos are opt-in: add real images as a JSON list in data-hero-photos. */
+    let photoSources = [];
+    try {
+      const rawPhotos = JSON.parse(standby.getAttribute("data-hero-photos") || "[]");
+      if (Array.isArray(rawPhotos)) {
+        photoSources = rawPhotos
+          .map((photo) => (typeof photo === "string" ? photo : photo && photo.src))
+          .filter(Boolean);
+      }
+    } catch (_) {
+      photoSources = [];
+    }
 
-      heroVideo.muted = true;
-      heroVideo.playsInline = true;
-      heroVideo.addEventListener("ended", advanceHero);
+    if (photoLayer && photoSources.length) {
+      photoSources.forEach((src) => {
+        const slide = document.createElement("span");
+        slide.className = "hero-standby-photo";
+        const img = document.createElement("img");
+        img.src = src;
+        img.alt = "";
+        img.loading = "lazy";
+        img.decoding = "async";
+        const shade = document.createElement("span");
+        shade.className = "hero-standby-photo-shade";
+        const stamp = document.createElement("span");
+        stamp.className = "hero-standby-photo-stamp";
+        const ptime = document.createElement("span");
+        ptime.className = "hero-standby-photo-time";
+        ptime.setAttribute("data-hero-photo-time", "");
+        const pdate = document.createElement("span");
+        pdate.className = "hero-standby-photo-date";
+        pdate.setAttribute("data-hero-photo-date", "");
+        stamp.append(ptime, pdate);
+        slide.append(img, shade, stamp);
+        photoLayer.appendChild(slide);
+      });
+    }
 
-      const startHero = () => {
-        if (heroStarted) return;
-        heroStarted = true;
-        playVideo(heroVideo);
-      };
+    const photoEls = photoLayer ? Array.from(photoLayer.children) : [];
+    const hasPhotos = photoEls.length > 0;
+    const pageOrder = hasPhotos ? ["widgets", "photos", "clock"] : ["widgets", "clock"];
 
-      if ("IntersectionObserver" in window) {
-        const heroObserver = new IntersectionObserver(
-          (entries) => {
-            entries.forEach((entry) => {
-              heroVisible = entry.isIntersecting;
-              if (heroVisible) {
-                if (!heroStarted) startHero();
-                else playVideo(heroVideo);
-              } else {
-                pauseVideo(heroVideo);
-              }
-            });
-          },
-          { threshold: 0.25 }
-        );
-        heroObserver.observe(heroVideo);
+    if (!hasPhotos && pageEls.photos) {
+      pageEls.photos.style.display = "none";
+    }
+    if (pagesWrap) {
+      pagesWrap.style.width = pageOrder.length * 100 + "%";
+      pageOrder.forEach((name) => {
+        const el = pageEls[name];
+        if (!el) return;
+        el.style.display = "block";
+        el.style.width = 100 / pageOrder.length + "%";
+      });
+    }
+
+    const dotEls = [];
+    if (dotsEl) {
+      dotsEl.textContent = "";
+      pageOrder.forEach(() => {
+        const dot = document.createElement("span");
+        dotsEl.appendChild(dot);
+        dotEls.push(dot);
+      });
+    }
+
+    let currentPage = "clock";
+    let pageIndex = Math.max(0, pageOrder.indexOf("clock"));
+    let faceIndex = 0;
+    let stackIndex = [0, 0];
+    let photoOffset = 0;
+    let photoIndex = 0;
+    let photoAutoTimer = 0;
+    let autoTimer = 0;
+    let hovered = false;
+    let focused = false;
+
+    const setAxisTransform = (el, axis, pct, animate) => {
+      if (!el) return;
+      el.style.transition = animate ? "" : "none";
+      el.style.transform = axis === "x"
+        ? `translate3d(${pct}%, 0, 0)`
+        : `translate3d(0, ${pct}%, 0)`;
+    };
+
+    const clearAuto = () => {
+      if (autoTimer) {
+        window.clearTimeout(autoTimer);
+        autoTimer = 0;
+      }
+    };
+    const clearPhotoAuto = () => {
+      if (photoAutoTimer) {
+        window.clearTimeout(photoAutoTimer);
+        photoAutoTimer = 0;
+      }
+    };
+    const autoPaused = () => hovered || focused || document.hidden || !coverMotion;
+
+    const updateAria = () => {
+      if (!standbyBtn) return;
+      const faceName = faceEls[faceIndex] ? faceEls[faceIndex].getAttribute("data-hero-face") : "tall";
+      const faceLabel = currentPage === "clock" ? ", " + faceName + " face" : "";
+      standbyBtn.setAttribute(
+        "aria-label",
+        "StandBy, " + currentPage + faceLabel + ". Charging, 100%. Arrow keys change the page and the face."
+      );
+    };
+
+    const setPhoto = () => {
+      if (!photoEls.length) return;
+      const total = photoEls.length;
+      const active = (((photoOffset + photoIndex) % total) + total) % total;
+      photoEls.forEach((el, index) => el.classList.toggle("is-visible", index === active));
+    };
+
+    const schedulePhotoAuto = () => {
+      clearPhotoAuto();
+      if (!hasPhotos || photoEls.length < 2 || currentPage !== "photos" || document.hidden || !coverMotion) return;
+      photoAutoTimer = window.setTimeout(() => {
+        if (currentPage === "photos") {
+          photoIndex += 1;
+          setPhoto();
+          schedulePhotoAuto();
+        }
+      }, 9000);
+    };
+
+    const scheduleAuto = () => {
+      clearAuto();
+      if (autoPaused()) return;
+      if (!hasPhotos) {
+        if (currentPage === "widgets") {
+          autoTimer = window.setTimeout(() => {
+            setPage("clock", true);
+          }, 12000);
+        }
+        return;
+      }
+      if (currentPage === "clock") {
+        autoTimer = window.setTimeout(() => {
+          setPage("photos", true);
+        }, 12000);
+      } else if (currentPage === "photos") {
+        autoTimer = window.setTimeout(() => {
+          photoIndex = 0;
+          photoOffset = (photoOffset + 1) % photoEls.length;
+          setPage("clock", true);
+        }, 8000);
       } else {
-        startHero();
+        autoTimer = window.setTimeout(() => {
+          setPage("clock", true);
+        }, 12000);
+      }
+    };
+
+    function setPage(name, animate) {
+      if (!pageOrder.includes(name)) return;
+      currentPage = name;
+      pageIndex = pageOrder.indexOf(name);
+      standby.setAttribute("data-page", name);
+      setAxisTransform(pagesWrap, "x", -(pageIndex * 100) / pageOrder.length, animate);
+      pageOrder.forEach((pageName, index) => {
+        if (pageEls[pageName]) {
+          pageEls[pageName].setAttribute("aria-hidden", pageName === name ? "false" : "true");
+        }
+        if (dotEls[index]) dotEls[index].classList.toggle("is-active", index === pageIndex);
+      });
+      if (name === "photos") setPhoto();
+      updateAria();
+      scheduleAuto();
+      schedulePhotoAuto();
+    }
+
+    function setFace(index, animate) {
+      const total = faceEls.length || 1;
+      faceIndex = Math.max(0, Math.min(total - 1, index));
+      setAxisTransform(facesWrap, "y", -(faceIndex * 100) / total, animate);
+      const faceName = faceEls[faceIndex] ? faceEls[faceIndex].getAttribute("data-hero-face") : "tall";
+      standby.setAttribute("data-face", faceName);
+      faceEls.forEach((el, i) => el.classList.toggle("is-active", i === faceIndex));
+      updateAria();
+    }
+
+    function setStack(col, index, animate) {
+      const stack = stackEls[col];
+      if (!stack) return;
+      const total = stack.children.length || 1;
+      stackIndex[col] = Math.max(0, Math.min(total - 1, index));
+      setAxisTransform(stack, "y", -(stackIndex[col] * 100) / total, animate);
+      const dots = stackDotEls[col];
+      if (dots) {
+        Array.from(dots.children).forEach((dot, i) => dot.classList.toggle("is-active", i === stackIndex[col]));
       }
     }
+
+    let calKey = "";
+    const updateCalendar = (t) => {
+      if (!calGridEl) return;
+      const key = t.year + "-" + t.monthIndex;
+      if (key !== calKey) {
+        calKey = key;
+        const firstDow = new Date(Date.UTC(t.year, t.monthIndex, 1)).getUTCDay();
+        const offset = (firstDow + 6) % 7;
+        const daysInMonth = new Date(Date.UTC(t.year, t.monthIndex + 1, 0)).getUTCDate();
+        let html = '<span class="is-head">M</span><span class="is-head">T</span><span class="is-head">W</span><span class="is-head">T</span><span class="is-head">F</span><span class="is-head">S</span><span class="is-head">S</span>';
+        for (let i = 0; i < offset; i++) html += "<span></span>";
+        for (let d = 1; d <= daysInMonth; d++) html += '<span data-cal-day="' + d + '">' + d + "</span>";
+        calGridEl.innerHTML = html;
+      }
+      Array.from(calGridEl.querySelectorAll("[data-cal-day]")).forEach((cell) => {
+        cell.classList.toggle("is-today", parseInt(cell.getAttribute("data-cal-day"), 10) === t.day);
+      });
+    };
+
+    const updateClock = () => {
+      const t = readLagos();
+      const hour12 = t.h % 12 === 0 ? 12 : t.h % 12;
+      const timeText = hour12 + ":" + String(t.m).padStart(2, "0");
+      if (timeEl) timeEl.textContent = timeText;
+      if (dateEl) dateEl.textContent = t.weekdayShort.toUpperCase() + " " + t.day;
+
+      standby.querySelectorAll("[data-hero-photo-time]").forEach((el) => {
+        el.textContent = timeText;
+      });
+      standby.querySelectorAll("[data-hero-photo-date]").forEach((el) => {
+        el.textContent = t.weekday + ", " + t.month + " " + t.day;
+      });
+
+      const hourDeg = (t.h % 12) * 30 + t.m * 0.5;
+      const minuteDeg = t.m * 6;
+      const secondDeg = t.s * 6;
+      [hourHand, widgetHour].forEach((el) => {
+        if (el) el.setAttribute("transform", "rotate(" + hourDeg + ")");
+      });
+      [minuteHand, widgetMinute].forEach((el) => {
+        if (el) el.setAttribute("transform", "rotate(" + minuteDeg + ")");
+      });
+      [secondHand, widgetSecond].forEach((el) => {
+        if (!el) return;
+        el.setAttribute("transform", "rotate(" + secondDeg + ")");
+        el.style.animationDelay = -(t.s + t.ms / 1000) + "s";
+      });
+
+      if (weekdayEl) weekdayEl.textContent = t.weekday;
+      if (dayEl) dayEl.textContent = String(t.day);
+      if (monthEl) monthEl.textContent = t.month.toUpperCase();
+      updateCalendar(t);
+    };
+
+    updateClock();
+    const scheduleTick = () => {
+      const delay = 1000 - (Date.now() % 1000) + 5;
+      window.setTimeout(() => {
+        updateClock();
+        scheduleTick();
+      }, delay);
+    };
+    scheduleTick();
+
+    /* Interaction: drag/spin pages horizontally, faces and widgets vertically. */
+
+    let drag = null;
+
+    const makeSwipe = (axis, col) => {
+      const rect = standby.getBoundingClientRect();
+      if (axis === "x") {
+        if (!pagesWrap || pageOrder.length < 2) return null;
+        const cell = rect.width;
+        return {
+          el: pagesWrap,
+          axis: axis,
+          count: pageOrder.length,
+          idx: pageIndex,
+          cell: cell,
+          base: -pageIndex * cell,
+          total: pageOrder.length * cell,
+          commit: (target) => setPage(pageOrder[target], true),
+        };
+      }
+      if (currentPage === "clock") {
+        if (!facesWrap || faceEls.length < 2) return null;
+        const cell = rect.height;
+        return {
+          el: facesWrap,
+          axis: axis,
+          count: faceEls.length,
+          idx: faceIndex,
+          cell: cell,
+          base: -faceIndex * cell,
+          total: faceEls.length * cell,
+          commit: (target) => setFace(target, true),
+        };
+      }
+      if (currentPage === "widgets") {
+        const stack = stackEls[col];
+        if (!stack) return null;
+        const viewport = stack.parentElement;
+        const cell = viewport ? viewport.getBoundingClientRect().height : rect.height;
+        if (!cell) return null;
+        const count = stack.children.length || 1;
+        const idx = stackIndex[col];
+        return {
+          el: stack,
+          axis: axis,
+          count: count,
+          idx: idx,
+          cell: cell,
+          base: -idx * cell,
+          total: count * cell,
+          commit: (target) => setStack(col, target, true),
+        };
+      }
+      if (currentPage === "photos") {
+        return { el: null, axis: axis, photo: true, cell: rect.height };
+      }
+      return null;
+    };
+
+    const applyLiveDrag = (sw, delta) => {
+      if (!sw || !sw.el) return;
+      const raw = sw.base + delta;
+      const minAbs = -(sw.count - 1) * sw.cell;
+      const clamped = raw > 0 ? raw * 0.3 : raw < minAbs ? minAbs + (raw - minAbs) * 0.3 : raw;
+      setAxisTransform(sw.el, sw.axis, (clamped / sw.total) * 100, false);
+    };
+
+    if (standbyBtn) {
+      standbyBtn.addEventListener("pointerdown", (event) => {
+        if (event.pointerType === "mouse" && event.button !== 0) return;
+        const rect = standby.getBoundingClientRect();
+        drag = {
+          id: event.pointerId,
+          x0: event.clientX,
+          y0: event.clientY,
+          t: performance.now(),
+          last: null,
+          v: 0,
+          axis: "",
+          sw: null,
+          col: event.clientX < rect.left + rect.width / 2 ? 0 : 1,
+        };
+        try {
+          standbyBtn.setPointerCapture(event.pointerId);
+        } catch (_) {}
+      });
+
+      const endDrag = (event) => {
+        if (!drag || event.pointerId !== drag.id) return;
+        const current = drag;
+        drag = null;
+        try {
+          standbyBtn.releasePointerCapture(event.pointerId);
+        } catch (_) {}
+        if (!current.axis || !current.sw) return;
+
+        const delta = current.axis === "x"
+          ? event.clientX - current.x0
+          : event.clientY - current.y0;
+
+        if (current.sw.photo) {
+          if (photoEls.length > 1 && Math.abs(delta + 120 * current.v) > 0.15 * current.sw.cell) {
+            photoIndex += delta < 0 ? 1 : -1;
+            setPhoto();
+            schedulePhotoAuto();
+          }
+          return;
+        }
+
+        const sw = current.sw;
+        const projected = sw.base + delta + 180 * current.v;
+        const target = Math.round(-projected / sw.cell);
+        const clamped = Math.max(0, Math.min(sw.count - 1, Math.max(sw.idx - 1, Math.min(sw.idx + 1, target))));
+        sw.commit(clamped);
+      };
+
+      standbyBtn.addEventListener("pointerup", endDrag);
+      standbyBtn.addEventListener("pointercancel", endDrag);
+
+      standbyBtn.addEventListener("keydown", (event) => {
+        let handled = true;
+        if (event.key === "ArrowLeft") {
+          if (pageIndex > 0) setPage(pageOrder[pageIndex - 1], true);
+        } else if (event.key === "ArrowRight") {
+          if (pageIndex < pageOrder.length - 1) setPage(pageOrder[pageIndex + 1], true);
+        } else if (event.key === "ArrowUp" || event.key === "ArrowDown") {
+          const dir = event.key === "ArrowUp" ? -1 : 1;
+          if (currentPage === "clock") {
+            const next = Math.max(0, Math.min(faceEls.length - 1, faceIndex + dir));
+            if (next !== faceIndex) setFace(next, true);
+          } else if (currentPage === "widgets") {
+            const total = stackEls[0] && stackEls[0].children.length ? stackEls[0].children.length : 1;
+            const next = Math.max(0, Math.min(total - 1, stackIndex[0] + dir));
+            if (next !== stackIndex[0]) setStack(0, next, true);
+          } else if (currentPage === "photos" && photoEls.length > 1) {
+            photoIndex += dir;
+            setPhoto();
+            schedulePhotoAuto();
+          }
+        } else {
+          handled = false;
+        }
+        if (handled) event.preventDefault();
+      });
+
+      const resetSway = () => {
+        standbyBtn.style.removeProperty("--hero-sway-y");
+        standbyBtn.style.removeProperty("--hero-sway-x");
+      };
+
+      standbyBtn.addEventListener("pointermove", (event) => {
+        if (event.pointerType === "touch") return;
+        if (drag && event.pointerId === drag.id) {
+          const now = performance.now();
+          if (!drag.axis) {
+            const dx = event.clientX - drag.x0;
+            const dy = event.clientY - drag.y0;
+            if (Math.hypot(dx, dy) < 8) return;
+            drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+            drag.sw = makeSwipe(drag.axis, drag.col);
+            if (!drag.sw) {
+              drag.axis = "";
+              return;
+            }
+            drag.last = drag.axis === "x" ? event.clientX : event.clientY;
+            drag.t = now;
+          }
+          const cur = drag.axis === "x" ? event.clientX : event.clientY;
+          const dt = Math.max(1, now - drag.t);
+          const inst = (cur - drag.last) / dt;
+          drag.v += (inst - drag.v) * (1 - Math.exp(-dt / 50));
+          drag.t = now;
+          drag.last = cur;
+          const delta = drag.axis === "x" ? event.clientX - drag.x0 : event.clientY - drag.y0;
+          applyLiveDrag(drag.sw, delta);
+          return;
+        }
+        if (!coverMotion) return;
+        const rect = standbyBtn.getBoundingClientRect();
+        const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
+        const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
+        standbyBtn.style.setProperty("--hero-sway-y", (nx * 6).toFixed(2) + "deg");
+        standbyBtn.style.setProperty("--hero-sway-x", (-ny * 4).toFixed(2) + "deg");
+      });
+
+      standbyBtn.addEventListener("pointerenter", () => {
+        hovered = true;
+        clearAuto();
+      });
+      standbyBtn.addEventListener("pointerleave", () => {
+        hovered = false;
+        resetSway();
+        scheduleAuto();
+      });
+      standbyBtn.addEventListener("focus", () => {
+        focused = true;
+        clearAuto();
+      });
+      standbyBtn.addEventListener("blur", () => {
+        focused = false;
+        scheduleAuto();
+      });
+    }
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) {
+        clearAuto();
+        clearPhotoAuto();
+      } else {
+        scheduleAuto();
+        schedulePhotoAuto();
+      }
+    });
+
+    if (motionQuery.addEventListener) {
+      motionQuery.addEventListener("change", () => {
+        clearAuto();
+        clearPhotoAuto();
+        if (coverMotion) {
+          scheduleAuto();
+          schedulePhotoAuto();
+        }
+      });
+    }
+
+    setStack(0, 0, false);
+    setStack(1, 0, false);
+    setFace(0, false);
+    setPage("clock", false);
   }
 
-  /* Mobile menu */
+/* Mobile menu */
 
   const menu = document.getElementById("mobile-menu");
   const menuToggles = Array.from(document.querySelectorAll("[data-menu-toggle]"));

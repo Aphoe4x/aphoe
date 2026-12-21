@@ -1096,118 +1096,601 @@ body.menu-open .mobile-menu {
 
 .hero-inner {
   display: flex;
-  max-width: 560px;
+  max-width: 600px;
   flex-direction: column;
   gap: 1.35rem;
 }
 
-/* Hero layout and monitor */
+/* Inline monitor in the headline */
 
-.hero-layout {
-  display: flex;
-  flex-direction: column;
-  gap: 2rem;
+.hero-inline {
+  position: relative;
+  display: inline-block;
+  width: 2.05em;
+  height: 1em;
+  margin-left: 0.12em;
+  vertical-align: baseline;
 }
 
-.hero-dock {
-  align-self: flex-end;
-  width: min(230px, 66vw);
-  perspective: 900px;
+.hero-inline-btn {
+  position: absolute;
+  top: 50%;
+  left: 0;
+  display: flex;
+  width: 2.05em;
+  height: 2.05em;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border-radius: 0.2em;
+  background: none;
+  transform: translateY(-63%);
+  cursor: grab;
+  perspective: 600px;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.hero-inline-btn:active {
+  cursor: grabbing;
+}
+
+.hero-inline-btn:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 1px;
 }
 
 .hero-monitor {
   position: relative;
-  padding: 9% 9% 0;
-  border-radius: 16px 16px 22px 22px;
-  background: linear-gradient(160deg, #f8f6f1 0%, #e8e4dc 55%, #cec9bf 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.9),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.12),
-    0 0 0 1px rgba(0, 0, 0, 0.12),
-    0 22px 34px -18px rgba(0, 0, 0, 0.4);
-  transform: rotateY(-9deg) rotateX(3deg) rotateZ(1.2deg);
-  transform-origin: 60% 50%;
-  transition: transform 0.6s var(--ease-out-soft);
+  display: block;
+  width: 1.78em;
+  aspect-ratio: 120 / 104;
+  transform: translateY(var(--hero-lift, 0em)) rotateY(calc(-4deg + var(--hero-sway-y, 0deg))) rotateX(var(--hero-sway-x, 0deg)) rotateZ(0.4deg);
+  transform-origin: 55% 58%;
+  transition: transform 0.5s var(--ease-out-soft);
+  filter: drop-shadow(0 0.1em 0.12em rgba(0, 0, 0, 0.18));
 }
 
-.hero-dock:hover .hero-monitor {
-  transform: rotateY(-4deg) rotateX(2deg) rotateZ(0.4deg) translateY(-2px);
+.hero-inline-btn:hover .hero-monitor,
+.hero-inline-btn:focus-visible .hero-monitor {
+  --hero-lift: -0.06em;
+}
+
+.hero-inline-btn:active .hero-monitor {
+  filter: drop-shadow(0 0.05em 0.08em rgba(0, 0, 0, 0.2));
+}
+
+.hero-monitor-shell {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
 }
 
 .hero-monitor-screen {
-  position: relative;
+  position: absolute;
+  top: 30.769%;
+  left: 11.667%;
+  display: block;
+  width: 56.667%;
+  height: 48.077%;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
-  border-radius: 10px;
-  background: #141414;
-  box-shadow:
-    inset 0 0 0 3px #2c2c2c,
-    inset 0 0 0 4px #090909;
+  border-radius: 0.07em;
+  background: #000;
+  box-shadow: inset 0 0 0.16em rgba(0, 0, 0, 0.8);
 }
 
-.hero-monitor-video {
+.hero-standby {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  background: #000;
+  color: #fff;
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  pointer-events: none;
+  container-type: size;
+}
+
+.hero-standby::before {
+  position: absolute;
+  top: 0;
+  right: 0;
+  left: 0;
+  z-index: 4;
+  height: 16%;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.55), transparent);
+  content: "";
+  pointer-events: none;
+}
+
+.hero-standby-pages {
+  display: flex;
+  width: 300%;
+  height: 100%;
+  transition: transform 0.52s cubic-bezier(0.2, 0.9, 0.25, 1);
+  will-change: transform;
+}
+
+.hero-standby-page {
+  position: relative;
+  display: block;
+  flex: none;
+  width: 33.3333%;
+  height: 100%;
+  overflow: hidden;
+}
+
+/* Standby widgets page */
+
+.hero-standby-widgets {
+  display: grid;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-rows: minmax(0, 1fr);
+  gap: 6cqh;
+  padding: 7cqh 9cqh;
+  background: #000;
+}
+
+.hero-standby-widget-col {
+  position: relative;
+  display: block;
+  min-width: 0;
+  min-height: 0;
+}
+
+.hero-standby-widget-viewport {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 11cqh;
+}
+
+.hero-standby-widget-stack {
+  display: flex;
+  width: 100%;
+  height: 200%;
+  flex-direction: column;
+  transition: transform 0.52s cubic-bezier(0.2, 0.9, 0.25, 1);
+  will-change: transform;
+}
+
+.hero-standby-widget-cell {
+  display: block;
+  box-sizing: border-box;
+  width: 100%;
+  height: 50%;
+  padding: 1cqh 0;
+}
+
+.hero-standby-widget {
+  display: flex;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 11cqh;
+}
+
+.hero-standby-widget--clock {
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+}
+
+.hero-standby-widget-dial {
+  display: block;
+  width: min(74cqh, 38cqw);
+  height: min(74cqh, 38cqw);
+  overflow: visible;
+}
+
+.hero-standby-widget-dial .d-major {
+  stroke: #111;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.hero-standby-widget-dial .d-minor {
+  stroke: #999;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.hero-standby-widget-dial .hero-standby-numeral {
+  fill: #111;
+}
+
+.hero-standby-widget-dial .hero-standby-hand {
+  stroke: #111;
+}
+
+.hero-standby-widget--date {
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #1c1c1e;
+}
+
+.hero-standby-widget-weekday {
+  color: #ff453a;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 10cqh;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.hero-standby-widget-day {
+  color: #fff;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 44cqh;
+  font-weight: 500;
+  line-height: 1;
+}
+
+.hero-standby-widget--calendar {
+  box-sizing: border-box;
+  flex-direction: column;
+  padding: 6cqh 7cqh;
+  background: #1c1c1e;
+}
+
+.hero-standby-cal-month {
+  color: #ff453a;
+  font-size: 7cqh;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  line-height: 1.2;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+
+.hero-standby-cal-grid {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+  align-content: space-evenly;
+  margin-top: 3cqh;
+  color: #fff;
+  font-size: 4.6cqh;
+  font-weight: 500;
+  line-height: 1;
+  text-align: center;
+}
+
+.hero-standby-cal-grid > span {
+  display: grid;
+  width: 5.4cqh;
+  height: 5.4cqh;
+  margin-inline: auto;
+  place-items: center;
+}
+
+.hero-standby-cal-grid > span.is-head {
+  color: rgba(255, 255, 255, 0.45);
+}
+
+.hero-standby-cal-grid > span.is-today {
+  border-radius: 50%;
+  background: #ff453a;
+  color: #fff;
+}
+
+.hero-standby-widget--battery {
+  position: relative;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  background: #1c1c1e;
+}
+
+.hero-standby-battery {
+  display: block;
+  width: 52cqh;
+  height: 52cqh;
+  margin-bottom: 8cqh;
+}
+
+.hero-standby-battery svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.hero-standby-battery-track {
+  fill: none;
+  stroke: rgba(48, 209, 88, 0.13);
+  stroke-width: 9;
+}
+
+.hero-standby-battery-ring {
+  fill: none;
+  stroke: #30d158;
+  stroke-width: 9;
+  stroke-linecap: round;
+  stroke-dasharray: 251.3274;
+  stroke-dashoffset: 0;
+}
+
+.hero-standby-battery-phone {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 2.6;
+}
+
+.hero-standby-battery-bolt {
+  fill: #30d158;
+}
+
+.hero-standby-battery-pct {
+  position: absolute;
+  bottom: 8cqh;
+  color: #fff;
+  font-size: 7cqh;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.hero-standby-stack-dots {
+  position: absolute;
+  top: 50%;
+  right: -3.6cqh;
+  display: flex;
+  flex-direction: column;
+  gap: 1.6cqh;
+  transform: translateY(-50%);
+}
+
+.hero-standby-stack-dots span {
+  display: block;
+  width: 1.6cqh;
+  height: 1.6cqh;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.25);
+  transition: background-color 0.3s ease;
+}
+
+.hero-standby-stack-dots span.is-active {
+  background: rgba(255, 255, 255, 0.8);
+}
+
+/* Standby photos page */
+
+.hero-standby-photos {
+  position: absolute;
+  inset: 0;
+  display: block;
+}
+
+.hero-standby-photo {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: hidden;
+  opacity: 0;
+  transition: opacity 1s ease;
+}
+
+.hero-standby-photo.is-visible {
+  opacity: 1;
+}
+
+.hero-standby-photo img {
   display: block;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  pointer-events: none;
-  transition: opacity 0.24s ease;
+  transform-origin: 60% 40%;
+  animation: hero-standby-pan 18s ease-in-out infinite alternate;
+  animation-play-state: paused;
 }
 
-.hero-monitor-video.is-switching {
-  opacity: 0;
+.hero-standby-photo.is-visible img {
+  animation-play-state: running;
 }
 
-.hero-monitor-chin {
+.hero-standby-photo-shade {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0, 0, 0, 0.35), transparent 45%);
+}
+
+.hero-standby-photo-stamp {
+  position: absolute;
+  top: 7cqh;
+  left: 8cqh;
   display: flex;
+  flex-direction: column;
+  color: #fff;
+  text-shadow: 0 0.5cqh 2cqh rgba(0, 0, 0, 0.4);
+}
+
+.hero-standby-photo-time {
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 22cqh;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.hero-standby-photo-date {
+  margin-top: 2cqh;
+  color: rgba(255, 255, 255, 0.85);
+  font-size: 6.5cqh;
+  font-weight: 500;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* Standby clock page */
+
+.hero-standby-faces {
+  display: flex;
+  width: 100%;
+  height: 200%;
+  flex-direction: column;
+  transition: transform 0.52s cubic-bezier(0.2, 0.9, 0.25, 1);
+  will-change: transform;
+}
+
+.hero-standby-face {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 50%;
   align-items: center;
-  justify-content: space-between;
-  padding: 8% 6% 9%;
+  justify-content: center;
+  overflow: hidden;
+  background: #000;
 }
 
-.hero-monitor-slot {
-  width: 34%;
-  height: 5px;
+.hero-standby-face--tall {
+  justify-content: flex-start;
+  padding-left: 8%;
+}
+
+.hero-standby-tall-time {
+  display: block;
+  color: #ada29a;
+  font-size: 66cqh;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  line-height: 0.74;
+  white-space: nowrap;
+  transform: scaleX(0.58);
+  transform-origin: left center;
+}
+
+.hero-standby-tall-date {
+  position: absolute;
+  top: 8%;
+  right: 5%;
+  color: #fff;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 5.8cqh;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.hero-standby-dial {
+  display: block;
+  width: 90cqh;
+  height: 90cqh;
+  overflow: visible;
+}
+
+.hero-standby-dial .d-major {
+  stroke: #fff;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+}
+
+.hero-standby-dial .d-minor {
+  stroke: #666;
+  stroke-width: 0.8;
+  stroke-linecap: round;
+}
+
+.hero-standby-numeral {
+  fill: #fff;
+  font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.hero-standby-hand {
+  stroke: #fff;
+  stroke-linecap: round;
+}
+
+.hero-standby-hand--hour {
+  stroke-width: 3.4;
+}
+
+.hero-standby-hand--minute {
+  stroke-width: 2.4;
+}
+
+.hero-standby-sweep {
+  transform-box: view-box;
+  transform-origin: 50% 50%;
+  animation: hero-standby-sweep 60s linear infinite;
+}
+
+.hero-standby-sweep line {
+  stroke: #ff9f0a;
+  stroke-width: 1;
+  stroke-linecap: round;
+}
+
+.hero-standby-sweep-hub {
+  fill: #ff9f0a;
+}
+
+.hero-standby-sweep-dot {
+  fill: #fff;
+}
+
+.hero-standby-dots {
+  position: absolute;
+  bottom: 3.5cqh;
+  left: 50%;
+  z-index: 3;
+  display: flex;
+  gap: 2cqh;
+  opacity: 0.6;
+  transform: translateX(-50%);
+  pointer-events: none;
+}
+
+.hero-standby-dots span {
+  display: block;
+  width: 3cqh;
+  height: 3cqh;
   border-radius: 999px;
-  background: linear-gradient(#b4afa4, #dcd8cf);
-  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+  background: rgba(255, 255, 255, 0.3);
 }
 
-.hero-monitor-led {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: #63d471;
-  box-shadow: 0 0 8px rgba(99, 212, 113, 0.75);
+.hero-standby-dots span.is-active {
+  background: #fff;
 }
 
-html[data-theme="dark"] .hero-monitor {
-  background: linear-gradient(160deg, #3d3d40 0%, #262628 55%, #171718 100%);
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.12),
-    inset 0 -2px 3px rgba(0, 0, 0, 0.5),
-    0 0 0 1px rgba(255, 255, 255, 0.08),
-    0 22px 34px -18px rgba(0, 0, 0, 0.8);
+.hero-standby-glare {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  background: linear-gradient(112deg, transparent 30%, rgba(255, 255, 255, 0.06) 42%, rgba(255, 255, 255, 0.015) 56%, transparent 64%);
+  pointer-events: none;
 }
 
-html[data-theme="dark"] .hero-monitor-slot {
-  background: linear-gradient(#101012, #2c2c30);
-}
-
-@media (min-width: 860px) {
-  .hero-layout {
-    flex-direction: row;
-    align-items: flex-start;
-    justify-content: space-between;
-    gap: 3rem;
-    max-width: 880px;
+@keyframes hero-standby-sweep {
+  from {
+    transform: rotate(0deg);
   }
 
-  .hero-dock {
-    flex: none;
-    width: 236px;
-    margin-top: 1.5rem;
-    align-self: flex-start;
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes hero-standby-pan {
+  from {
+    transform: scale(1.05) translate3d(-1.5%, -1%, 0);
+  }
+
+  to {
+    transform: scale(1.13) translate3d(1.5%, 1%, 0);
   }
 }
 
@@ -3972,7 +4455,13 @@ html[data-theme="dark"] .hero-monitor-slot {
   .more-card-media img,
   .more-card-media video,
   .hero-monitor,
-  .hero-monitor-video,
+  .hero-standby-pages,
+  .hero-standby-faces,
+  .hero-standby-widget-stack,
+  .hero-standby-stack-dots span,
+  .hero-standby-sweep,
+  .hero-standby-photo,
+  .hero-standby-photo img,
   .writing-sheet,
   .folder-preview,
   .note-arrow,
