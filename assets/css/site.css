@@ -1146,8 +1146,8 @@ body.menu-open .mobile-menu {
   position: relative;
   display: block;
   width: 1.78em;
-  aspect-ratio: 120 / 104;
-  transform: translateY(var(--hero-lift, 0em)) rotateY(calc(-4deg + var(--hero-sway-y, 0deg))) rotateX(var(--hero-sway-x, 0deg)) rotateZ(0.4deg);
+  aspect-ratio: 120 / 88.81;
+  transform: translateY(var(--hero-lift, 0em)) rotateY(var(--hero-sway-y, 0deg)) rotateX(var(--hero-sway-x, 0deg));
   transform-origin: 55% 58%;
   transition: transform 0.5s var(--ease-out-soft);
   filter: drop-shadow(0 0.1em 0.12em rgba(0, 0, 0, 0.18));
@@ -1171,15 +1171,16 @@ body.menu-open .mobile-menu {
 
 .hero-monitor-screen {
   position: absolute;
-  top: 30.769%;
-  left: 11.667%;
+  top: 0;
+  left: 0;
   display: block;
-  width: 56.667%;
-  height: 48.077%;
+  width: 0;
+  height: 0;
   overflow: hidden;
-  border-radius: 0.07em;
+  border-radius: 6.7% / 14%;
   background: #000;
-  box-shadow: inset 0 0 0.16em rgba(0, 0, 0, 0.8);
+  transform-origin: 0 0;
+  will-change: transform;
 }
 
 .hero-standby {
@@ -1561,22 +1562,22 @@ body.menu-open .mobile-menu {
 .hero-standby-tall-time {
   display: block;
   color: #ada29a;
-  font-size: 66cqh;
+  font-size: 106cqh;
   font-weight: 600;
-  letter-spacing: 0.02em;
+  letter-spacing: 0.03em;
   line-height: 0.74;
   white-space: nowrap;
-  transform: scaleX(0.58);
+  transform: scaleX(0.54);
   transform-origin: left center;
 }
 
 .hero-standby-tall-date {
   position: absolute;
-  top: 8%;
+  top: 10%;
   right: 5%;
   color: #fff;
   font-family: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
-  font-size: 5.8cqh;
+  font-size: 6.6cqh;
   font-weight: 500;
   letter-spacing: 0.01em;
   line-height: 1.25;
@@ -1644,11 +1645,11 @@ body.menu-open .mobile-menu {
 
 .hero-standby-dots {
   position: absolute;
-  bottom: 3.5cqh;
+  bottom: 3cqh;
   left: 50%;
   z-index: 3;
   display: flex;
-  gap: 2cqh;
+  gap: 1.6cqh;
   opacity: 0.6;
   transform: translateX(-50%);
   pointer-events: none;
@@ -1656,8 +1657,8 @@ body.menu-open .mobile-menu {
 
 .hero-standby-dots span {
   display: block;
-  width: 3cqh;
-  height: 3cqh;
+  width: 1.5cqh;
+  height: 1.5cqh;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.3);
 }

@@ -1963,6 +1963,60 @@
     setStack(1, 0, false);
     setFace(0, false);
     setPage("clock", false);
+
+    /* Seat the screen on the phone glass: map its box onto the projected corners. */
+
+    const screenEl = standby.parentElement;
+    const monitorEl = standby.closest("[data-hero-monitor]");
+    const screenCorners = [
+      [7.624, 15.373],
+      [97.236, 26.994],
+      [89.6, 76.655],
+      [0.24, 60.727],
+    ];
+    const viewBoxWidth = 120;
+
+    const seatMatrix = (w, h, corners) => {
+      const [[r, n], [i, o], [s, l], [c, d]] = corners;
+      const h1 = i - s;
+      const u = c - s;
+      const f = r - i + s - c;
+      const m = o - l;
+      const p = d - l;
+      const x = n - o + l - d;
+      let v = 0;
+      let g = 0;
+      if (Math.abs(f) > 1e-9 || Math.abs(x) > 1e-9) {
+        const det = h1 * p - u * m || 1e-9;
+        v = (f * p - u * x) / det;
+        g = (h1 * x - f * m) / det;
+      }
+      const b = i - r + v * i;
+      const y = c - r + g * c;
+      const ww = o - n + v * o;
+      const kk = d - n + g * d;
+      return "matrix3d(" + [
+        b / w, ww / w, 0, v / w,
+        y / h, kk / h, 0, g / h,
+        0, 0, 1, 0,
+        r, n, 0, 1,
+      ].join(",") + ")";
+    };
+
+    const placeScreen = () => {
+      if (!screenEl || !monitorEl) return;
+      const width = monitorEl.clientWidth;
+      if (!width) return;
+      const k = width / viewBoxWidth;
+      const sw = width * 1.4057;
+      const sh = sw / 2.115;
+      screenEl.style.width = sw.toFixed(2) + "px";
+      screenEl.style.height = sh.toFixed(2) + "px";
+      screenEl.style.transform = seatMatrix(sw, sh, screenCorners.map(([x, y]) => [x * k, y * k]));
+    };
+
+    placeScreen();
+    window.addEventListener("resize", placeScreen);
   }
 
 /* Mobile menu */
