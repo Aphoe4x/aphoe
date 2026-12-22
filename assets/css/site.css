@@ -1106,31 +1106,34 @@ body.menu-open .mobile-menu {
 .hero-inline {
   position: relative;
   display: inline-block;
-  width: 2.05em;
+  width: 1.45em;
   height: 1em;
-  margin-left: 0.12em;
+  margin-left: 0.1em;
   vertical-align: baseline;
 }
 
 .hero-inline-btn {
   position: absolute;
-  top: 50%;
+  top: -0.05em;
   left: 0;
-  display: flex;
-  width: 2.05em;
-  height: 2.05em;
-  align-items: center;
-  justify-content: center;
+  display: block;
+  width: 1.45em;
+  height: 1.45em;
   padding: 0;
   border-radius: 0.2em;
   background: none;
-  transform: translateY(-63%);
   cursor: grab;
   perspective: 600px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+}
+
+.hero-inline.is-open .hero-inline-btn {
+  z-index: 40;
+  width: 4.35em;
+  height: 4.35em;
 }
 
 .hero-inline-btn:active {
@@ -1143,14 +1146,20 @@ body.menu-open .mobile-menu {
 }
 
 .hero-monitor {
-  position: relative;
+  position: absolute;
+  top: 0;
+  left: 0;
   display: block;
-  width: 1.78em;
+  width: 1.35em;
   aspect-ratio: 120 / 88.81;
   transform: translateY(var(--hero-lift, 0em)) rotateY(var(--hero-sway-y, 0deg)) rotateX(var(--hero-sway-x, 0deg));
-  transform-origin: 55% 58%;
+  transform-origin: 0 0;
   transition: transform 0.5s var(--ease-out-soft);
   filter: drop-shadow(0 0.1em 0.12em rgba(0, 0, 0, 0.18));
+}
+
+.hero-inline.is-open .hero-monitor {
+  width: 4.05em;
 }
 
 .hero-inline-btn:hover .hero-monitor,
@@ -1692,6 +1701,16 @@ body.menu-open .mobile-menu {
 
   to {
     transform: scale(1.13) translate3d(1.5%, 1%, 0);
+  }
+}
+
+.hero-br {
+  display: none;
+}
+
+@media (min-width: 800px) {
+  .hero-br {
+    display: inline;
   }
 }
 
