@@ -27,6 +27,7 @@ All internal links are relative and point at explicit `index.html` files, so the
 - **Job Radar**: a Laravel app that filters eight free public job feeds into a ranked shortlist for Nigeria-based applicants. <https://job-radar-ivory-one.vercel.app/jobs>
 - **Inside the Engine**: a browser visualizer that runs a real from-scratch SQL engine one page read at a time. <https://aphoe4x.github.io/inside-the-engine/>
 - **Contributed to Ziki**: I contributed to parts of Ziki during HNG15. Ziki is built and owned by its team, and I do not claim it as my product. <https://ziki.dev>
+- **Contributed to Zedu**: I contributed to parts of Zedu during HNG15, including AI features, the web app, the mobile app, the desktop app and the backend API. Zedu is built and owned by its team, and I do not claim it as my product. <https://zedu.chat>
 
 ## HNG AI Cohort Finalist Certificate
 
@@ -50,6 +51,7 @@ Then open <http://localhost:8000/>. To preview the exact project path, serve the
 
 - Semantic HTML, one hand-written stylesheet and a small vanilla JavaScript file.
 - Self-hosted Geist and Caveat fonts in `assets/fonts/`.
+- A 3D standby monitor inline in the hero headline that swaps clock faces and widgets, drags between pages and lifts open on click.
 - Light theme by default with a persisted dark toggle, subtle click sounds with a sound toggle, a live Lagos clock, scroll reveals, draggable rails, work filters, folder dialogs, TOC highlighting and reading progress.
 - A sticky footer with an interactive canvas pile of thank you stickers: drag a sticker, tap and type on a phone or type on a keyboard to drop a word, or press Enter to shake the pile.
 - No frameworks, no trackers and no external requests at runtime.
