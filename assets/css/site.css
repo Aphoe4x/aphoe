@@ -1162,6 +1162,53 @@ body.menu-open .mobile-menu {
   width: 4.05em;
 }
 
+@media (max-width: 799.98px) {
+  .hero-inline {
+    width: 1.72em;
+  }
+
+  .hero-inline-btn {
+    width: 1.72em;
+    height: 1.72em;
+  }
+
+  .hero-monitor {
+    width: 1.62em;
+  }
+
+  .hero-inline.is-open .hero-inline-btn {
+    width: 3.7em;
+    height: 3.7em;
+  }
+
+  .hero-inline.is-open .hero-monitor {
+    width: 3.4em;
+  }
+}
+
+@media (min-width: 360px) and (max-width: 799.98px) {
+  .hero-inline.is-open .hero-inline-btn {
+    right: 0;
+    left: auto;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .hero-inline {
+    width: 2.1em;
+  }
+
+  .hero-inline-btn {
+    width: 2.1em;
+    height: 2.1em;
+  }
+
+  .hero-monitor {
+    width: 2.1em;
+  }
+}
+
+
 .hero-inline-btn:hover .hero-monitor,
 .hero-inline-btn:focus-visible .hero-monitor {
   --hero-lift: -0.06em;
@@ -1781,6 +1828,12 @@ body.menu-open .mobile-menu {
 @media (min-width: 640px) {
   .hero-display {
     font-size: 34px;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .hero-display {
+    font-size: 26px;
   }
 }
 
