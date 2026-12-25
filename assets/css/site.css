@@ -1743,6 +1743,18 @@ body.menu-open .mobile-menu {
   color: var(--subtle);
 }
 
+@media (max-width: 799.98px) {
+  .hero-display .prod {
+    color: var(--subtle);
+  }
+}
+
+@media (max-width: 379.98px) {
+  .hero-display .useful {
+    color: var(--subtle);
+  }
+}
+
 .hero-copy {
   max-width: 455px;
   color: var(--muted);
