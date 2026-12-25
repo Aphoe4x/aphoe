@@ -1108,7 +1108,7 @@ body.menu-open .mobile-menu {
   display: inline-block;
   width: 1.45em;
   height: 1em;
-  margin-left: 0.1em;
+  margin-left: 0.25em;
   vertical-align: baseline;
 }
 
@@ -1152,6 +1152,7 @@ body.menu-open .mobile-menu {
   display: block;
   width: 1.35em;
   aspect-ratio: 120 / 88.81;
+  --hero-lift: 0.06em;
   transform: translateY(var(--hero-lift, 0em)) rotateY(var(--hero-sway-y, 0deg)) rotateX(var(--hero-sway-x, 0deg));
   transform-origin: 0 0;
   transition: transform 0.5s var(--ease-out-soft);
