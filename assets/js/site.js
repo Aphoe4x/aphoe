@@ -4,15 +4,127 @@
   const root = document.documentElement;
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-  /* Hero eye note */
-
-  function showHeroEyeTip() {
-    window.alert("Software Engineer\nBuilding useful products");
-  }
+  /* Hero eye: adenekan-style typed bubble and cursor-tracking eyes */
 
   const heroEye = document.querySelector("[data-hero-eye]");
   if (heroEye) {
-    heroEye.addEventListener("click", showHeroEyeTip);
+    const tip = heroEye.querySelector("[data-hero-eye-tip]");
+    const tipText = heroEye.querySelector("[data-hero-eye-text]");
+    const eyeGroups = Array.from(heroEye.querySelectorAll("[data-hero-eye-g]"));
+    const eyeRects = eyeGroups.map((g) => g.querySelector(".hero-eye-rect"));
+    const tipLines = [
+      "Hey, I see you.",
+      "Boop.",
+      "That tickles.",
+      "Hi there!",
+      "Stop poking me.",
+      "I'm watching you.",
+      "Again? Okay.",
+      "You found me.",
+    ];
+    const tipTints = ["#3b5bff", "#179c52", "#e0307f"];
+    let tipRun = 0;
+    let tipLast = -1;
+    const wait = (ms) => new Promise((resolve) => window.setTimeout(resolve, ms));
+
+    if (tip && tipText) {
+      heroEye.addEventListener("click", async () => {
+        const run = ++tipRun;
+        let lineIndex = Math.floor(Math.random() * tipLines.length);
+        if (tipLines.length > 1 && lineIndex === tipLast) {
+          lineIndex = (lineIndex + 1) % tipLines.length;
+        }
+        tipLast = lineIndex;
+        const line = tipLines[lineIndex];
+        tip.style.setProperty("--tint", tipTints[Math.floor(Math.random() * tipTints.length)]);
+        tipText.textContent = "";
+        tip.classList.add("is-visible", "is-typing");
+        for (let i = 1; i <= line.length; i++) {
+          await wait(38 + Math.random() * 30);
+          if (run !== tipRun) return;
+          tipText.textContent = line.slice(0, i);
+        }
+        tip.classList.remove("is-typing");
+        await wait(1500);
+        if (run !== tipRun) return;
+        tip.classList.remove("is-visible");
+      });
+    }
+
+    if (!prefersReduced && eyeGroups.length === 2 && eyeRects.every(Boolean)) {
+      const EYE_P = 0.1976;
+      const EYE = { w: 11.7, h: 19.5, r: 5.85 };
+      const base = [-EYE_P, EYE_P];
+      const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+      const target = { x: 0, y: 0 };
+      const pos = { x: 0, y: 0 };
+      let nextBlink = performance.now() + 2200;
+      let blinkStart = -1e9;
+
+      const setPointer = (event) => {
+        const rect = heroEye.getBoundingClientRect();
+        const dx = event.clientX - (rect.left + rect.width / 2);
+        const dy = event.clientY - (rect.top + rect.height / 2);
+        const dist = Math.hypot(dx, dy) || 1;
+        const reach = Math.max(60, 0.28 * Math.min(window.innerWidth, window.innerHeight));
+        const strength = Math.min(0.85, Math.tanh(dist / reach) * 0.6);
+        target.x = (dx / dist) * strength;
+        target.y = (dy / dist) * strength;
+      };
+
+      window.addEventListener("pointermove", setPointer, { passive: true });
+      document.documentElement.addEventListener("pointerleave", () => {
+        target.x = 0;
+        target.y = 0;
+      });
+
+      const drawEyes = (now) => {
+        const yaw = Math.asin(clamp(pos.x, -0.92, 0.92));
+        const pitch = -Math.asin(clamp(pos.y, -0.92, 0.92));
+        const roll = 64 * pos.x * pos.y;
+        if (now > nextBlink) {
+          blinkStart = now;
+          nextBlink = now + 2600 + Math.random() * 3200;
+        }
+        let blink = 1;
+        if (now - blinkStart < 160) {
+          blink = 1 - 0.9 * Math.sin(((now - blinkStart) / 160) * Math.PI);
+        }
+        for (let i = 0; i < 2; i++) {
+          const e = base[i];
+          const n = Math.sqrt(1 - e * e);
+          const a = e * Math.cos(yaw) + n * Math.sin(yaw);
+          const s = -e * Math.sin(yaw) + n * Math.cos(yaw);
+          const cx = a;
+          const cy = -s * Math.sin(pitch);
+          const cz = s * Math.cos(pitch);
+          const depth = clamp(cz, 0, 1);
+          const d = 0.45 + 0.55 * depth;
+          const scaleW = d * (0.7 + 0.3 * depth);
+          const w = EYE.w * scaleW;
+          const h = Math.max(0.6, EYE.h * d * blink);
+          const rect = eyeRects[i];
+          rect.setAttribute("x", (-w / 2).toFixed(2));
+          rect.setAttribute("y", (-h / 2).toFixed(2));
+          rect.setAttribute("width", w.toFixed(2));
+          rect.setAttribute("height", h.toFixed(2));
+          rect.setAttribute("rx", Math.min(EYE.r, w / 2, h / 2).toFixed(2));
+          eyeGroups[i].setAttribute(
+            "transform",
+            `translate(${(50 + 50 * cx).toFixed(2)} ${(50 + 50 * cy).toFixed(2)}) rotate(${roll.toFixed(2)})`
+          );
+          eyeGroups[i].style.opacity = cz < 0.05 ? "0" : "1";
+        }
+      };
+
+      const eyeLoop = (now) => {
+        pos.x += (target.x - pos.x) * 0.14;
+        pos.y += (target.y - pos.y) * 0.14;
+        drawEyes(now);
+        window.requestAnimationFrame(eyeLoop);
+      };
+      window.requestAnimationFrame(eyeLoop);
+    }
   }
 
   /* Inline monitor: clicking outside collapses it back to small */
