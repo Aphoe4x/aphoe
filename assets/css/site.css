@@ -1104,6 +1104,10 @@ body.menu-open .mobile-menu {
 /* Inline monitor in the headline */
 
 .hero-inline {
+  --hero-monitor-w: 1.35em;
+  --hero-monitor-h: 1em;
+  --hero-open-scale: 3;
+  --hero-open-shift: -1em;
   position: relative;
   display: inline-block;
   width: 1.45em;
@@ -1116,6 +1120,7 @@ body.menu-open .mobile-menu {
   position: absolute;
   top: -0.05em;
   left: 0;
+  z-index: 1;
   display: block;
   width: 1.45em;
   height: 1.45em;
@@ -1123,100 +1128,85 @@ body.menu-open .mobile-menu {
   border-radius: 0.2em;
   background: none;
   cursor: grab;
-  perspective: 600px;
   touch-action: none;
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
+  filter: drop-shadow(0 0.1em 0.12em rgba(0, 0, 0, 0.18));
+  transition: filter 240ms ease;
 }
 
 .hero-inline.is-open .hero-inline-btn {
   z-index: 40;
-  width: 4.35em;
-  height: 4.35em;
 }
 
-.hero-inline-btn:active {
+.hero-inline-btn:active,
+.hero-inline.is-spinning .hero-inline-btn {
   cursor: grabbing;
 }
 
+.hero-inline-btn:hover,
 .hero-inline-btn:focus-visible {
+  filter: drop-shadow(0 0.16em 0.2em rgba(0, 0, 0, 0.22));
+}
+
+.hero-inline.is-open .hero-inline-btn {
+  filter: drop-shadow(0 0.18em 0.2em rgba(0, 0, 0, 0.2));
+}
+
+.hero-inline.is-open .hero-inline-btn:hover,
+.hero-inline.is-open .hero-inline-btn:focus-visible {
+  filter: drop-shadow(0 0.22em 0.28em rgba(0, 0, 0, 0.24));
+}
+
+.hero-inline-btn:focus-visible {
+  outline: none;
+}
+
+.hero-inline-btn:focus-visible .hero-monitor-rotator {
+  border-radius: 0.2em;
   outline: 2px solid var(--ink);
-  outline-offset: 1px;
+  outline-offset: 2px;
 }
 
 .hero-monitor {
+  --hero-scale: 1;
+  --hero-shift: 0em;
   position: absolute;
   top: 0;
   left: 0;
   display: block;
-  width: 1.35em;
+  width: var(--hero-monitor-w);
   aspect-ratio: 120 / 88.81;
-  --hero-lift: 0.06em;
-  transform: translateY(var(--hero-lift, 0em)) rotateY(var(--hero-sway-y, 0deg)) rotateX(var(--hero-sway-x, 0deg));
+  transform: translateY(calc(var(--hero-shift) + var(--hero-lift, 0em))) scale(var(--hero-scale));
   transform-origin: 0 0;
-  transition: transform 0.5s var(--ease-out-soft);
-  filter: drop-shadow(0 0.1em 0.12em rgba(0, 0, 0, 0.18));
+  transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  touch-action: none;
 }
 
 .hero-inline.is-open .hero-monitor {
-  width: 4.05em;
+  --hero-scale: var(--hero-open-scale);
+  --hero-shift: var(--hero-open-shift);
 }
-
-@media (max-width: 799.98px) {
-  .hero-inline {
-    width: 1.72em;
-  }
-
-  .hero-inline-btn {
-    width: 1.72em;
-    height: 1.72em;
-  }
-
-  .hero-monitor {
-    width: 1.62em;
-  }
-
-  .hero-inline.is-open .hero-inline-btn {
-    width: 3.7em;
-    height: 3.7em;
-  }
-
-  .hero-inline.is-open .hero-monitor {
-    width: 3.4em;
-  }
-}
-
-@media (min-width: 360px) and (max-width: 799.98px) {
-  .hero-inline.is-open .hero-inline-btn {
-    right: 0;
-    left: auto;
-  }
-}
-
-@media (max-width: 359.98px) {
-  .hero-inline {
-    width: 2.1em;
-  }
-
-  .hero-inline-btn {
-    width: 2.1em;
-    height: 2.1em;
-  }
-
-  .hero-monitor {
-    width: 2.1em;
-  }
-}
-
 
 .hero-inline-btn:hover .hero-monitor,
 .hero-inline-btn:focus-visible .hero-monitor {
   --hero-lift: -0.06em;
 }
 
-.hero-inline-btn:active .hero-monitor {
-  filter: drop-shadow(0 0.05em 0.08em rgba(0, 0, 0, 0.2));
+.hero-inline.is-spinning .hero-monitor {
+  --hero-lift: -0.025em;
+}
+
+.hero-monitor-rotator {
+  position: absolute;
+  inset: 0;
+  display: block;
+  transform: perspective(600px) rotateX(0deg) rotateY(0deg);
+  transform-origin: 50% 50%;
+  transform-style: preserve-3d;
+  touch-action: none;
+  will-change: transform;
 }
 
 .hero-monitor-shell {
@@ -1224,6 +1214,40 @@ body.menu-open .mobile-menu {
   width: 100%;
   height: 100%;
   overflow: visible;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  touch-action: none;
+}
+
+.hero-monitor-back {
+  position: absolute;
+  inset: 3% 2%;
+  display: block;
+  border-radius: 16% 16% 15% 15% / 19% 19% 18% 18%;
+  background:
+    radial-gradient(circle at 50% 50%, rgba(86, 84, 80, 0.34) 0 0.55px, transparent 0.8px) 0 0 / 0.075em 0.075em,
+    linear-gradient(158deg, #dedbd5 0%, #cac7c1 42%, #b9b6b0 73%, #d1cec8 100%);
+  box-shadow:
+    inset 0 0.06em 0.08em rgba(255, 255, 255, 0.55),
+    inset 0 -0.1em 0.16em rgba(0, 0, 0, 0.2),
+    inset 0.06em 0 0.1em rgba(255, 255, 255, 0.25);
+  opacity: 0;
+  visibility: hidden;
+  transform: translateZ(-0.06em) rotateY(180deg);
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: none;
+}
+
+.hero-monitor-rotator.is-back .hero-monitor-back {
+  opacity: 1;
+  visibility: visible;
+}
+
+.hero-monitor-rotator.is-back .hero-monitor-shell,
+.hero-monitor-rotator.is-back .hero-monitor-screen {
+  opacity: 0;
+  visibility: hidden;
 }
 
 .hero-monitor-screen {
@@ -1237,7 +1261,48 @@ body.menu-open .mobile-menu {
   border-radius: 6.7% / 14%;
   background: #000;
   transform-origin: 0 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  pointer-events: auto;
+  touch-action: none;
   will-change: transform;
+}
+
+@media (max-width: 799.98px) {
+  .hero-inline {
+    --hero-monitor-w: 1.62em;
+    --hero-monitor-h: 1.2em;
+    --hero-open-scale: 2.1;
+    --hero-open-shift: -0.66em;
+    width: 1.72em;
+  }
+
+  .hero-inline-btn {
+    width: 1.72em;
+    height: 1.72em;
+  }
+}
+
+@media (max-width: 359.98px) {
+  .hero-inline {
+    --hero-monitor-w: 2.1em;
+    --hero-monitor-h: 1.55em;
+    --hero-open-scale: 1.65;
+    --hero-open-shift: -0.5em;
+    width: 2.1em;
+  }
+
+  .hero-inline-btn {
+    width: 2.1em;
+    height: 2.1em;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-inline-btn,
+  .hero-monitor {
+    transition: none;
+  }
 }
 
 .hero-standby {

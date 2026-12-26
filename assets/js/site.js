@@ -1526,6 +1526,10 @@
   const standby = document.querySelector("[data-hero-standby]");
   const standbyBtn = document.querySelector("[data-hero-next]");
   if (standby) {
+    const inlineRoot = standby.closest(".hero-inline");
+    const monitorEl = standby.closest("[data-hero-monitor]");
+    const rotatorEl = standby.closest("[data-hero-rotator]");
+    const screenEl = standby.parentElement;
     const pagesWrap = standby.querySelector("[data-hero-pages]");
     const facesWrap = standby.querySelector("[data-hero-faces]");
     const photoLayer = standby.querySelector("[data-hero-photos-layer]");
@@ -1874,9 +1878,133 @@
     };
     scheduleTick();
 
-    /* Interaction: drag/spin pages horizontally, faces and widgets vertically. */
+    /* Interaction: spin and tilt the device, swipe pages, faces and widgets. */
 
     let drag = null;
+    let spin = null;
+    let lastSpinTap = null;
+
+    const DEFAULT_YAW = 25.3;
+    const DEFAULT_PITCH = 16.75;
+    const SWAY_DEG = 14;
+    const SWAY_CYCLE = (Math.PI * 2) / 9;
+    const CLICK_SLOP = 6;
+
+    let cameraYaw = DEFAULT_YAW;
+    let cameraPitch = DEFAULT_PITCH;
+    let spinVel = 0;
+    let spinHeld = false;
+    let springing = false;
+    let swayH = 0;
+    let swayClock = 0;
+    let cameraRaf = 0;
+    let cameraLast = 0;
+    let showingBack = false;
+
+    const monitorMotion = () => !motionQuery.matches;
+    const swayOffset = () => SWAY_DEG * Math.sin(SWAY_CYCLE * swayClock) * swayH;
+    const viewYaw = () => cameraYaw + swayOffset();
+    const absorbSway = () => {
+      cameraYaw = viewYaw();
+      swayH = 0;
+      swayClock = 0;
+    };
+
+    const applyCamera = () => {
+      if (!rotatorEl) return;
+      const totalYaw = viewYaw();
+      const rx = -(cameraPitch - DEFAULT_PITCH);
+      const ry = -(totalYaw - DEFAULT_YAW);
+      rotatorEl.style.transform =
+        "perspective(600px) rotateX(" + rx.toFixed(3) + "deg) rotateY(" + ry.toFixed(3) + "deg)";
+      const face = Math.cos((totalYaw * Math.PI) / 180) * Math.cos((cameraPitch * Math.PI) / 180);
+      const back = face <= 0.05;
+      if (back !== showingBack) {
+        showingBack = back;
+        rotatorEl.classList.toggle("is-back", back);
+      }
+    };
+
+    const cameraFrame = (now) => {
+      cameraRaf = 0;
+      if (document.hidden) {
+        cameraLast = 0;
+        return;
+      }
+      const dt = cameraLast ? Math.min(0.034, (now - cameraLast) / 1000) : 1 / 60;
+      cameraLast = now;
+      let active = false;
+
+      if (springing) {
+        active = true;
+        if (!monitorMotion()) {
+          cameraYaw = DEFAULT_YAW;
+          cameraPitch = DEFAULT_PITCH;
+          spinVel = 0;
+          springing = false;
+          swayH = 0;
+          swayClock = 0;
+          active = false;
+        } else {
+          const targetYaw = DEFAULT_YAW + 360 * Math.round((cameraYaw - DEFAULT_YAW) / 360);
+          spinVel += (-81 * (cameraYaw - targetYaw) - 18 * spinVel) * dt;
+          cameraYaw += spinVel * dt;
+          cameraPitch += (DEFAULT_PITCH - cameraPitch) * (1 - Math.exp(-dt / 0.12));
+          if (
+            Math.abs(cameraYaw - targetYaw) < 0.05 &&
+            Math.abs(spinVel) < 0.5 &&
+            Math.abs(cameraPitch - DEFAULT_PITCH) < 0.05
+          ) {
+            cameraYaw = targetYaw;
+            cameraPitch = DEFAULT_PITCH;
+            spinVel = 0;
+            springing = false;
+          }
+        }
+      } else if (!spinHeld) {
+        if (spinVel !== 0) {
+          active = true;
+          if (!monitorMotion()) {
+            spinVel = 0;
+          } else {
+            cameraYaw += spinVel * dt;
+            spinVel *= Math.exp(-dt / 0.5);
+            if (Math.abs(spinVel) < 0.5) spinVel = 0;
+          }
+        } else if (monitorMotion()) {
+          const targetH = hovered ? 0 : 1;
+          swayH += (targetH - swayH) * (1 - Math.exp(-dt / 0.25));
+          if (swayH < 0.002) {
+            swayH = 0;
+            swayClock = 0;
+          }
+          const dphase = dt * swayH;
+          if (dphase > 0) swayClock += dphase;
+          active = swayH > 0 || targetH === 1;
+        }
+      }
+
+      applyCamera();
+      if (active && !spinHeld) {
+        cameraRaf = window.requestAnimationFrame(cameraFrame);
+      } else {
+        cameraLast = 0;
+      }
+    };
+
+    const startCamera = () => {
+      if (cameraRaf || !rotatorEl || document.hidden) return;
+      cameraLast = 0;
+      cameraRaf = window.requestAnimationFrame(cameraFrame);
+    };
+
+    const stopCamera = () => {
+      if (cameraRaf) {
+        window.cancelAnimationFrame(cameraRaf);
+        cameraRaf = 0;
+      }
+      cameraLast = 0;
+    };
 
     const makeSwipe = (axis, col) => {
       const rect = standby.getBoundingClientRect();
@@ -1944,37 +2072,87 @@
     if (standbyBtn) {
       standbyBtn.addEventListener("pointerdown", (event) => {
         if (event.pointerType === "mouse" && event.button !== 0) return;
+        const targetEl = event.target instanceof Element ? event.target : null;
+        const onScreen = !!(targetEl && targetEl.closest(".hero-monitor-screen"));
         const rect = standby.getBoundingClientRect();
-        drag = {
+        const now = performance.now();
+
+        if (onScreen) {
+          lastSpinTap = null;
+          drag = {
+            id: event.pointerId,
+            x0: event.clientX,
+            y0: event.clientY,
+            t: now,
+            last: null,
+            v: 0,
+            axis: "",
+            sw: null,
+            target: event.target,
+            col: event.clientX < rect.left + rect.width / 2 ? 0 : 1,
+          };
+          return;
+        }
+
+        if (!monitorEl) return;
+        event.preventDefault();
+
+        if (
+          lastSpinTap &&
+          now - lastSpinTap.t < 500 &&
+          Math.hypot(event.clientX - lastSpinTap.x, event.clientY - lastSpinTap.y) < 14
+        ) {
+          lastSpinTap = null;
+          stopCamera();
+          spin = null;
+          spinHeld = false;
+          spinVel = 0;
+          absorbSway();
+          if (inlineRoot) inlineRoot.classList.remove("is-spinning");
+          if (!monitorMotion()) {
+            cameraYaw = DEFAULT_YAW;
+            cameraPitch = DEFAULT_PITCH;
+            springing = false;
+            applyCamera();
+          } else {
+            springing = true;
+            startCamera();
+          }
+          return;
+        }
+        lastSpinTap = { t: now, x: event.clientX, y: event.clientY };
+
+        stopCamera();
+        springing = false;
+        spinVel = 0;
+        spinHeld = true;
+        absorbSway();
+        const monitorWidth = monitorEl.getBoundingClientRect().width || 1;
+        spin = {
           id: event.pointerId,
           x0: event.clientX,
           y0: event.clientY,
-          t: performance.now(),
-          last: null,
-          v: 0,
-          axis: "",
-          sw: null,
-          target: event.target,
-          col: event.clientX < rect.left + rect.width / 2 ? 0 : 1,
+          yaw0: cameraYaw,
+          pitch0: cameraPitch,
+          t: now,
+          lx: event.clientX,
+          ly: event.clientY,
+          downT: now,
+          vy: 0,
+          moved: 0,
+          scale: 300 / monitorWidth,
         };
-        try {
-          standbyBtn.setPointerCapture(event.pointerId);
-        } catch (_) {}
+        if (inlineRoot) inlineRoot.classList.add("is-spinning");
       });
 
       const endDrag = (event) => {
         if (!drag || event.pointerId !== drag.id) return;
         const current = drag;
         drag = null;
-        try {
-          standbyBtn.releasePointerCapture(event.pointerId);
-        } catch (_) {}
         if (!current.axis) {
           const inline = standbyBtn.closest(".hero-inline");
           if (inline && Math.hypot(event.clientX - current.x0, event.clientY - current.y0) < 8) {
-            const onScreen = current.target instanceof Element && current.target.closest(".hero-monitor-screen");
-            if (onScreen) inline.classList.add("is-open");
-            else inline.classList.remove("is-open");
+            inline.classList.add("is-open");
           }
           return;
         }
@@ -2000,8 +2178,63 @@
         sw.commit(clamped);
       };
 
-      standbyBtn.addEventListener("pointerup", endDrag);
-      standbyBtn.addEventListener("pointercancel", endDrag);
+      const endSpin = (event) => {
+        if (!spin || event.pointerId !== spin.id) return;
+        const current = spin;
+        spin = null;
+        spinHeld = false;
+        if (inlineRoot) inlineRoot.classList.remove("is-spinning");
+        const now = performance.now();
+        const moved = Math.hypot(event.clientX - current.x0, event.clientY - current.y0);
+        if (moved < CLICK_SLOP) {
+          const inline = standbyBtn.closest(".hero-inline");
+          if (inline) inline.classList.add("is-open");
+        }
+        if (now - current.t > 80 || !monitorMotion()) {
+          spinVel = 0;
+        } else {
+          spinVel = Math.max(-900, Math.min(900, current.vy));
+        }
+        startCamera();
+      };
+
+      window.addEventListener("pointerup", (event) => {
+        if (drag && event.pointerId === drag.id) {
+          endDrag(event);
+          return;
+        }
+        if (spin && event.pointerId === spin.id) endSpin(event);
+      });
+
+      window.addEventListener("pointercancel", (event) => {
+        if (drag && event.pointerId === drag.id) {
+          drag = null;
+        }
+        if (spin && event.pointerId === spin.id) {
+          spin = null;
+          spinHeld = false;
+          spinVel = 0;
+          if (inlineRoot) inlineRoot.classList.remove("is-spinning");
+          startCamera();
+        }
+      });
+
+      standbyBtn.addEventListener("dblclick", (event) => {
+        const targetEl = event.target instanceof Element ? event.target : null;
+        if (targetEl && targetEl.closest(".hero-monitor-screen")) return;
+        absorbSway();
+        springing = true;
+        spinVel = 0;
+        spinHeld = false;
+        if (!monitorMotion()) {
+          cameraYaw = DEFAULT_YAW;
+          cameraPitch = DEFAULT_PITCH;
+          springing = false;
+          applyCamera();
+          return;
+        }
+        startCamera();
+      });
 
       standbyBtn.addEventListener("keydown", (event) => {
         let handled = true;
@@ -2032,54 +2265,56 @@
         if (handled) event.preventDefault();
       });
 
-      const resetSway = () => {
-        standbyBtn.style.removeProperty("--hero-sway-y");
-        standbyBtn.style.removeProperty("--hero-sway-x");
-      };
-
-      standbyBtn.addEventListener("pointermove", (event) => {
-        if (event.pointerType === "touch") return;
-        if (drag && event.pointerId === drag.id) {
+      window.addEventListener("pointermove", (event) => {
+        if (spin && event.pointerId === spin.id) {
           const now = performance.now();
-          if (!drag.axis) {
-            const dx = event.clientX - drag.x0;
-            const dy = event.clientY - drag.y0;
-            if (Math.hypot(dx, dy) < 8) return;
-            drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
-            drag.sw = makeSwipe(drag.axis, drag.col);
-            if (!drag.sw) {
-              drag.axis = "";
-              return;
-            }
-            drag.last = drag.axis === "x" ? event.clientX : event.clientY;
-            drag.t = now;
-          }
-          const cur = drag.axis === "x" ? event.clientX : event.clientY;
-          const dt = Math.max(1, now - drag.t);
-          const inst = (cur - drag.last) / dt;
-          drag.v += (inst - drag.v) * (1 - Math.exp(-dt / 50));
-          drag.t = now;
-          drag.last = cur;
-          const delta = drag.axis === "x" ? event.clientX - drag.x0 : event.clientY - drag.y0;
-          applyLiveDrag(drag.sw, delta);
+          const nx = spin.yaw0 - (event.clientX - spin.x0) * 0.45 * spin.scale;
+          const dt = Math.max(1, now - spin.t);
+          spin.vy += ((nx - cameraYaw) / dt * 1000 - spin.vy) * (1 - Math.exp(-dt / 50));
+          cameraYaw = nx;
+          cameraPitch = Math.max(2, Math.min(30, spin.pitch0 + (event.clientY - spin.y0) * 0.2 * spin.scale));
+          spin.t = now;
+          spin.lx = event.clientX;
+          spin.ly = event.clientY;
+          spin.moved = Math.hypot(event.clientX - spin.x0, event.clientY - spin.y0);
+          if (spin.moved > CLICK_SLOP) lastSpinTap = null;
+          applyCamera();
           return;
         }
-        if (!coverMotion) return;
-        const rect = standbyBtn.getBoundingClientRect();
-        const nx = Math.max(-1, Math.min(1, ((event.clientX - rect.left) / rect.width) * 2 - 1));
-        const ny = Math.max(-1, Math.min(1, ((event.clientY - rect.top) / rect.height) * 2 - 1));
-        standbyBtn.style.setProperty("--hero-sway-y", (nx * 6).toFixed(2) + "deg");
-        standbyBtn.style.setProperty("--hero-sway-x", (-ny * 4).toFixed(2) + "deg");
+        if (!drag || event.pointerId !== drag.id) return;
+        const now = performance.now();
+        if (!drag.axis) {
+          const dx = event.clientX - drag.x0;
+          const dy = event.clientY - drag.y0;
+          if (Math.hypot(dx, dy) < 8) return;
+          drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
+          drag.sw = makeSwipe(drag.axis, drag.col);
+          if (!drag.sw) {
+            drag.axis = "";
+            return;
+          }
+          drag.last = drag.axis === "x" ? event.clientX : event.clientY;
+          drag.t = now;
+        }
+        const cur = drag.axis === "x" ? event.clientX : event.clientY;
+        const dt = Math.max(1, now - drag.t);
+        const inst = (cur - drag.last) / dt;
+        drag.v += (inst - drag.v) * (1 - Math.exp(-dt / 50));
+        drag.t = now;
+        drag.last = cur;
+        const delta = drag.axis === "x" ? event.clientX - drag.x0 : event.clientY - drag.y0;
+        applyLiveDrag(drag.sw, delta);
       });
 
       standbyBtn.addEventListener("pointerenter", () => {
         hovered = true;
         clearAuto();
+        startCamera();
       });
       standbyBtn.addEventListener("pointerleave", () => {
         hovered = false;
-        resetSway();
         scheduleAuto();
+        startCamera();
       });
       standbyBtn.addEventListener("focus", () => {
         focused = true;
@@ -2095,9 +2330,11 @@
       if (document.hidden) {
         clearAuto();
         clearPhotoAuto();
+        stopCamera();
       } else {
         scheduleAuto();
         schedulePhotoAuto();
+        startCamera();
       }
     });
 
@@ -2109,6 +2346,7 @@
           scheduleAuto();
           schedulePhotoAuto();
         }
+        startCamera();
       });
     }
 
@@ -2116,11 +2354,10 @@
     setStack(1, 0, false);
     setFace(0, false);
     setPage("clock", false);
+    applyCamera();
+    startCamera();
 
     /* Seat the screen on the phone glass: map its box onto the projected corners. */
-
-    const screenEl = standby.parentElement;
-    const monitorEl = standby.closest("[data-hero-monitor]");
     const screenCorners = [
       [7.624, 15.373],
       [97.236, 26.994],
