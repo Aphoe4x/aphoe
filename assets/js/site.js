@@ -1561,10 +1561,9 @@
     ];
     const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
-    let lagosFormat = null;
+    let localFormat = null;
     try {
-      lagosFormat = new Intl.DateTimeFormat("en-GB", {
-        timeZone: "Africa/Lagos",
+      localFormat = new Intl.DateTimeFormat("en-GB", {
         weekday: "long",
         day: "numeric",
         month: "long",
@@ -1575,13 +1574,13 @@
         hourCycle: "h23",
       });
     } catch (_) {
-      lagosFormat = null;
+      localFormat = null;
     }
 
-    const readLagos = () => {
+    const readLocal = () => {
       const now = new Date();
-      if (lagosFormat) {
-        const parts = lagosFormat.formatToParts(now);
+      if (localFormat) {
+        const parts = localFormat.formatToParts(now);
         const map = {};
         parts.forEach((part) => {
           map[part.type] = part.value;
@@ -1834,7 +1833,7 @@
     };
 
     const updateClock = () => {
-      const t = readLagos();
+      const t = readLocal();
       const hour12 = t.h % 12 === 0 ? 12 : t.h % 12;
       const timeText = hour12 + ":" + String(t.m).padStart(2, "0");
       if (timeEl) timeEl.textContent = timeText;

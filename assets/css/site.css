@@ -1118,7 +1118,7 @@ body.menu-open .mobile-menu {
 
 .hero-inline-btn {
   position: absolute;
-  top: -0.05em;
+  top: 0.18em;
   left: 0;
   z-index: 1;
   display: block;
@@ -1849,11 +1849,15 @@ body.menu-open .mobile-menu {
   font-weight: 400;
   letter-spacing: -0.03em;
   line-height: 1.15;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
 
 .hero-display .soft {
   color: var(--subtle);
+}
+
+.hero-care {
+  white-space: nowrap;
 }
 
 .hero-eye {
