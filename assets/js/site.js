@@ -4,6 +4,17 @@
   const root = document.documentElement;
   const prefersReduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
+  /* Hero eye note */
+
+  function showHeroEyeTip() {
+    window.alert("Software Engineer\nBuilding useful products");
+  }
+
+  const heroEye = document.querySelector("[data-hero-eye]");
+  if (heroEye) {
+    heroEye.addEventListener("click", showHeroEyeTip);
+  }
+
   /* Sound */
 
   const soundButtons = Array.from(document.querySelectorAll("[data-sound-toggle]"));
