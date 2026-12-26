@@ -15,6 +15,23 @@
     heroEye.addEventListener("click", showHeroEyeTip);
   }
 
+  /* Inline monitor: clicking outside collapses it back to small */
+
+  function closeHeroInline(except) {
+    document.querySelectorAll(".hero-inline.is-open").forEach((inline) => {
+      if (inline !== except) inline.classList.remove("is-open");
+    });
+  }
+
+  document.addEventListener("pointerdown", (event) => {
+    const inline = event.target instanceof Element ? event.target.closest(".hero-inline") : null;
+    closeHeroInline(inline);
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") closeHeroInline(null);
+  });
+
   /* Sound */
 
   const soundButtons = Array.from(document.querySelectorAll("[data-sound-toggle]"));
