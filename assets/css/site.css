@@ -1531,7 +1531,8 @@ body.menu-open .mobile-menu {
   stroke-width: 9;
   stroke-linecap: round;
   stroke-dasharray: 251.3274;
-  stroke-dashoffset: 0;
+  stroke-dashoffset: 90.4779;
+  transition: stroke-dashoffset 0.7s ease;
 }
 
 .hero-standby-battery-phone {
