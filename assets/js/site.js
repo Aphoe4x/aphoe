@@ -1995,16 +1995,14 @@
             spinVel *= Math.exp(-dt / 0.5);
             if (Math.abs(spinVel) < 0.5) spinVel = 0;
           }
-        } else if (monitorMotion()) {
+        } else if (monitorMotion() && monitorVisible && swayClock < swayEnd) {
           const targetH = hovered ? 0 : 1;
           swayH += (targetH - swayH) * (1 - Math.exp(-dt / 0.25));
-          if (swayH < 0.002) {
-            swayH = 0;
-            swayClock = 0;
-          }
-          const dphase = dt * swayH;
-          if (dphase > 0) swayClock += dphase;
-          active = swayH > 0 || targetH === 1;
+          if (Math.abs(targetH - swayH) < 0.002) swayH = targetH;
+          const step = dt * swayH;
+          swayClock = Math.min(swayEnd, swayClock + step);
+          cameraYaw += SWAY_DEG * SWAY_CYCLE * Math.cos(SWAY_CYCLE * swayClock) * step;
+          active = swayClock < swayEnd || Math.abs(targetH - swayH) >= 0.002;
         }
       }
 
