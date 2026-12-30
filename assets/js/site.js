@@ -2329,16 +2329,9 @@
       });
       standbyBtn.addEventListener("pointerleave", () => {
         hovered = false;
+        nextSwayEnd();
         scheduleAuto();
         startCamera();
-      });
-      standbyBtn.addEventListener("focus", () => {
-        focused = true;
-        clearAuto();
-      });
-      standbyBtn.addEventListener("blur", () => {
-        focused = false;
-        scheduleAuto();
       });
     }
 
@@ -2346,10 +2339,13 @@
       if (document.hidden) {
         clearAuto();
         clearPhotoAuto();
+        stopBattery();
         stopCamera();
       } else {
+        nextSwayEnd();
         scheduleAuto();
         schedulePhotoAuto();
+        startBattery();
         startCamera();
       }
     });
