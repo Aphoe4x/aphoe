@@ -1219,6 +1219,7 @@ body.menu-open .mobile-menu {
   overflow: visible;
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
+  pointer-events: none;
   touch-action: none;
 }
 
