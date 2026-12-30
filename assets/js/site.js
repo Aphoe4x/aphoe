@@ -2362,6 +2362,22 @@
       });
     }
 
+    updateBattery();
+    startBattery();
+    if ("IntersectionObserver" in window && inlineRoot) {
+      const batteryObserver = new IntersectionObserver((entries) => {
+        monitorVisible = entries.some((entry) => entry.isIntersecting);
+        if (monitorVisible) {
+          nextSwayEnd();
+          startBattery();
+          startCamera();
+        } else {
+          stopBattery();
+        }
+      });
+      batteryObserver.observe(inlineRoot);
+    }
+
     setStack(0, 0, false);
     setStack(1, 0, false);
     setFace(0, false);
