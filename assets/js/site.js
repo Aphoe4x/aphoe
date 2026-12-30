@@ -1694,7 +1694,9 @@
     let photoAutoTimer = 0;
     let autoTimer = 0;
     let hovered = false;
-    let focused = false;
+    let battery = 64;
+    let batteryTimer = 0;
+    let monitorVisible = true;
 
     const setAxisTransform = (el, axis, pct, animate) => {
       if (!el) return;
@@ -1716,7 +1718,7 @@
         photoAutoTimer = 0;
       }
     };
-    const autoPaused = () => hovered || focused || document.hidden || !coverMotion;
+    const autoPaused = () => hovered || document.hidden || !coverMotion;
 
     const updateAria = () => {
       if (!standbyBtn) return;
