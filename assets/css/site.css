@@ -1288,39 +1288,9 @@ body.menu-open .mobile-menu {
   will-change: transform;
 }
 
-@media (max-width: 799.98px) {
-  .hero-inline {
-    --hero-monitor-w: 1.62em;
-    --hero-monitor-h: 1.2em;
-    --hero-open-scale: 2.1;
-    --hero-open-shift: -0.66em;
-    width: 1.72em;
-  }
-
-  .hero-inline-btn {
-    width: 1.72em;
-    height: 1.72em;
-  }
-}
-
-@media (max-width: 359.98px) {
-  .hero-inline {
-    --hero-monitor-w: 2.1em;
-    --hero-monitor-h: 1.55em;
-    --hero-open-scale: 1.65;
-    --hero-open-shift: -0.5em;
-    width: 2.1em;
-  }
-
-  .hero-inline-btn {
-    width: 2.1em;
-    height: 2.1em;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
-  .hero-inline-btn,
-  .hero-monitor {
+  .hero-monitor,
+  .hero-cursor-tag {
     transition: none;
   }
 }
