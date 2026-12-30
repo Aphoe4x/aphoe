@@ -1132,31 +1132,18 @@ body.menu-open .mobile-menu {
   user-select: none;
   -webkit-user-select: none;
   -webkit-tap-highlight-color: transparent;
-  filter: drop-shadow(0 0.1em 0.12em rgba(0, 0, 0, 0.18));
-  transition: filter 240ms ease;
 }
 
 .hero-inline.is-open .hero-inline-btn {
+  top: -35.45px;
   z-index: 40;
+  width: 132px;
+  height: 118.5px;
 }
 
 .hero-inline-btn:active,
 .hero-inline.is-spinning .hero-inline-btn {
   cursor: grabbing;
-}
-
-.hero-inline-btn:hover,
-.hero-inline-btn:focus-visible {
-  filter: drop-shadow(0 0.16em 0.2em rgba(0, 0, 0, 0.22));
-}
-
-.hero-inline.is-open .hero-inline-btn {
-  filter: drop-shadow(0 0.18em 0.2em rgba(0, 0, 0, 0.2));
-}
-
-.hero-inline.is-open .hero-inline-btn:hover,
-.hero-inline.is-open .hero-inline-btn:focus-visible {
-  filter: drop-shadow(0 0.22em 0.28em rgba(0, 0, 0, 0.24));
 }
 
 .hero-inline-btn:focus-visible {
