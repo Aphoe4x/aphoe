@@ -1921,24 +1921,22 @@
     let spinVel = 0;
     let spinHeld = false;
     let springing = false;
-    let swayH = 0;
+    let swayH = 1;
     let swayClock = 0;
+    let swayEnd = (Math.PI * 2) / SWAY_CYCLE;
     let cameraRaf = 0;
     let cameraLast = 0;
     let showingBack = false;
 
     const monitorMotion = () => !motionQuery.matches;
-    const swayOffset = () => SWAY_DEG * Math.sin(SWAY_CYCLE * swayClock) * swayH;
-    const viewYaw = () => cameraYaw + swayOffset();
-    const absorbSway = () => {
-      cameraYaw = viewYaw();
-      swayH = 0;
-      swayClock = 0;
+    const nextSwayEnd = () => {
+      const period = (Math.PI * 2) / SWAY_CYCLE;
+      swayEnd = Math.max(swayEnd, (Math.floor(swayClock / period + 1e-6) + 1) * period);
     };
 
     const applyCamera = () => {
       if (!rotatorEl) return;
-      const totalYaw = viewYaw();
+      const totalYaw = cameraYaw;
       const rx = -(cameraPitch - DEFAULT_PITCH);
       const ry = -(totalYaw - DEFAULT_YAW);
       rotatorEl.style.transform =
