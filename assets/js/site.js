@@ -2129,7 +2129,6 @@
           spin = null;
           spinHeld = false;
           spinVel = 0;
-          absorbSway();
           if (inlineRoot) inlineRoot.classList.remove("is-spinning");
           if (!monitorMotion()) {
             cameraYaw = DEFAULT_YAW;
@@ -2148,7 +2147,6 @@
         springing = false;
         spinVel = 0;
         spinHeld = true;
-        absorbSway();
         const monitorWidth = monitorEl.getBoundingClientRect().width || 1;
         spin = {
           id: event.pointerId,
@@ -2244,7 +2242,6 @@
       standbyBtn.addEventListener("dblclick", (event) => {
         const targetEl = event.target instanceof Element ? event.target : null;
         if (targetEl && targetEl.closest(".hero-monitor-screen")) return;
-        absorbSway();
         springing = true;
         spinVel = 0;
         spinHeld = false;
