@@ -2302,7 +2302,7 @@
         if (!drag.axis) {
           const dx = event.clientX - drag.x0;
           const dy = event.clientY - drag.y0;
-          if (Math.hypot(dx, dy) < 8) return;
+          if (Math.hypot(dx, dy) < CLICK_SLOP) return;
           drag.axis = Math.abs(dx) > Math.abs(dy) ? "x" : "y";
           drag.sw = makeSwipe(drag.axis, drag.col);
           if (!drag.sw) {
