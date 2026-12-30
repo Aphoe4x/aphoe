@@ -1158,31 +1158,47 @@ body.menu-open .mobile-menu {
 
 .hero-monitor {
   --hero-scale: 1;
-  --hero-shift: 0em;
   position: absolute;
-  top: 0;
+  top: 50%;
   left: 0;
   display: block;
   width: var(--hero-monitor-w);
-  aspect-ratio: 120 / 88.81;
-  transform: translateY(calc(var(--hero-shift) + var(--hero-lift, 0em))) scale(var(--hero-scale));
-  transform-origin: 0 0;
+  height: var(--hero-monitor-h);
+  margin-top: calc(var(--hero-monitor-h) / -2);
+  transform: scale(var(--hero-scale));
+  transform-origin: 0 50%;
   transition: transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
   touch-action: none;
 }
 
 .hero-inline.is-open .hero-monitor {
   --hero-scale: var(--hero-open-scale);
-  --hero-shift: var(--hero-open-shift);
 }
 
-.hero-inline-btn:hover .hero-monitor,
-.hero-inline-btn:focus-visible .hero-monitor {
-  --hero-lift: -0.06em;
+.hero-cursor-tag {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  display: inline-flex;
+  align-items: center;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: 5px 12px 12px 12px;
+  background: rgba(16, 16, 14, 0.5);
+  color: #fff;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 1;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.16s ease;
+  will-change: transform;
 }
 
-.hero-inline.is-spinning .hero-monitor {
-  --hero-lift: -0.025em;
+.hero-cursor-tag.is-visible {
+  opacity: 1;
 }
 
 .hero-monitor-rotator {
