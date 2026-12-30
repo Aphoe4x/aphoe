@@ -1726,8 +1726,31 @@
       const faceLabel = currentPage === "clock" ? ", " + faceName + " face" : "";
       standbyBtn.setAttribute(
         "aria-label",
-        "StandBy, " + currentPage + faceLabel + ". Charging, 100%. Arrow keys change the page and the face."
+        "StandBy, " + currentPage + faceLabel + ". Charging, " + battery + "%. Arrow keys change the page and the face."
       );
+    };
+
+    const BATTERY_RING = 251.3274;
+    const updateBattery = () => {
+      if (batteryPctEl) batteryPctEl.textContent = battery + "%";
+      if (batteryRingEl) batteryRingEl.style.strokeDashoffset = String(BATTERY_RING * (1 - battery / 100));
+      updateAria();
+    };
+    const stopBattery = () => {
+      if (batteryTimer) {
+        window.clearInterval(batteryTimer);
+        batteryTimer = 0;
+      }
+    };
+    const startBattery = () => {
+      stopBattery();
+      if (document.hidden || !monitorVisible || battery >= 100) return;
+      batteryTimer = window.setInterval(() => {
+        if (document.hidden || !monitorVisible) return;
+        battery = Math.min(100, battery + 1);
+        updateBattery();
+        if (battery >= 100) stopBattery();
+      }, 15000);
     };
 
     const setPhoto = () => {
