@@ -2275,9 +2275,6 @@
             setPhoto();
             schedulePhotoAuto();
           }
-        } else if (event.key === "Enter" || event.key === " ") {
-          const inline = standbyBtn.closest(".hero-inline");
-          if (inline) inline.classList.toggle("is-open");
         } else {
           handled = false;
         }
