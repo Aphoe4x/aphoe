@@ -2092,6 +2092,43 @@
     };
 
     if (standbyBtn) {
+      const cursorLabel = () => (inlineRoot && inlineRoot.classList.contains("is-open") ? "Spin it, or click away" : "Click or spin");
+      let cursorTag = null;
+      const ensureCursorTag = () => {
+        if (cursorTag) return cursorTag;
+        cursorTag = document.createElement("span");
+        cursorTag.className = "hero-cursor-tag";
+        cursorTag.setAttribute("aria-hidden", "true");
+        cursorTag.textContent = cursorLabel();
+        document.body.appendChild(cursorTag);
+        return cursorTag;
+      };
+      const syncCursorLabel = () => {
+        const label = cursorLabel();
+        standbyBtn.setAttribute("data-cursor", label);
+        if (cursorTag) cursorTag.textContent = label;
+      };
+      const showCursorTag = (event) => {
+        if (event.pointerType && event.pointerType !== "mouse" && event.pointerType !== "pen") return;
+        const tag = ensureCursorTag();
+        tag.textContent = cursorLabel();
+        const x = Math.min(window.innerWidth - tag.offsetWidth - 6, event.clientX + 11);
+        const y = Math.min(window.innerHeight - 30, event.clientY + 15);
+        tag.style.transform = "translate3d(" + Math.max(4, x) + "px, " + Math.max(4, y) + "px, 0)";
+        tag.classList.add("is-visible");
+      };
+      const hideCursorTag = () => {
+        if (cursorTag) cursorTag.classList.remove("is-visible");
+      };
+      syncCursorLabel();
+      if (inlineRoot && "MutationObserver" in window) {
+        new MutationObserver(syncCursorLabel).observe(inlineRoot, { attributes: true, attributeFilter: ["class"] });
+      }
+      standbyBtn.addEventListener("pointerenter", showCursorTag);
+      standbyBtn.addEventListener("pointermove", showCursorTag);
+      standbyBtn.addEventListener("pointerleave", hideCursorTag);
+      window.addEventListener("blur", hideCursorTag);
+
       standbyBtn.addEventListener("pointerdown", (event) => {
         if (event.pointerType === "mouse" && event.button !== 0) return;
         const targetEl = event.target instanceof Element ? event.target : null;
