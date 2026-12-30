@@ -1546,6 +1546,8 @@
     const dayEl = standby.querySelector("[data-hero-day]");
     const monthEl = standby.querySelector("[data-hero-month]");
     const calGridEl = standby.querySelector("[data-hero-cal-grid]");
+    const batteryPctEl = standby.querySelector("[data-hero-battery-pct]");
+    const batteryRingEl = standby.querySelector("[data-hero-battery-ring]");
 
     const pageEls = {};
     Array.from(standby.querySelectorAll("[data-hero-page]")).forEach((el) => {
