@@ -2171,7 +2171,7 @@
         drag = null;
         if (!current.axis) {
           const inline = standbyBtn.closest(".hero-inline");
-          if (inline && Math.hypot(event.clientX - current.x0, event.clientY - current.y0) < 8) {
+          if (inline && Math.hypot(event.clientX - current.x0, event.clientY - current.y0) < CLICK_SLOP) {
             inline.classList.add("is-open");
           }
           return;
