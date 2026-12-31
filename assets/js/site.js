@@ -2461,10 +2461,31 @@
       }
     });
     document.addEventListener("keydown", (event) => {
-      if (event.key === "Escape" && islandOpen) {
-        event.preventDefault();
-        setIsland(false);
+      if (event.key === "Escape") {
+        if (islandPlaying) {
+          event.preventDefault();
+          islandQuitGame();
+          return;
+        }
+        if (islandOpen) {
+          event.preventDefault();
+          setIsland(false);
+        }
+        return;
       }
+      if (!islandPlaying) return;
+      if (event.code !== "Space" && event.code !== "ArrowUp" && event.code !== "Enter") return;
+      if (event.target instanceof HTMLElement && event.target.closest("[data-game-exit]")) return;
+      event.preventDefault();
+      if (event.repeat) return;
+      islandGamePress(true);
+    });
+    document.addEventListener("keyup", (event) => {
+      if (!islandPlaying) return;
+      if (event.code !== "Space" && event.code !== "ArrowUp" && event.code !== "Enter") return;
+      if (event.target instanceof HTMLElement && event.target.closest("[data-game-exit]")) return;
+      event.preventDefault();
+      islandGamePress(false);
     });
     window.addEventListener("resize", islandLayout);
     if ("ResizeObserver" in window) {
