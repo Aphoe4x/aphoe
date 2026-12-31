@@ -1267,7 +1267,7 @@
     }
   }
 
-  function islandGame(key, rows, factory) {
+  function islandCreateGame(key, rows, factory) {
     let status = "ready";
     let elapsed = 0;
     let wins = islandLoadWins(key);
@@ -1345,7 +1345,7 @@
   }
 
   function islandGameHorse(rows) {
-    return islandGame("horse", rows, (api) => {
+    return islandCreateGame("horse", rows, (api) => {
       const ground = rows - 4;
       const obstacles = [];
       let horseT = 0;
@@ -1524,7 +1524,7 @@
   }
 
   function islandGameSailboat(rows) {
-    return islandGame("sailboat", rows, (api) => {
+    return islandCreateGame("sailboat", rows, (api) => {
       const horizon = Math.round(0.58 * rows);
       const lanes = [horizon + 3, horizon + 13];
       const obstacles = [];
@@ -1748,7 +1748,7 @@
   }
 
   function islandGameRocket(rows) {
-    return islandGame("rocket", rows, (api) => {
+    return islandCreateGame("rocket", rows, (api) => {
       const cx = 56;
       const ground = rows - 4;
       const rocketH = ISLAND_GAME_ROCKET.length;
@@ -1929,7 +1929,7 @@
   }
 
   function islandGameFireworks(rows) {
-    return islandGame("fireworks", rows, (api) => {
+    return islandCreateGame("fireworks", rows, (api) => {
       const rockets = [];
       const particles = [];
       const buildings = [];
