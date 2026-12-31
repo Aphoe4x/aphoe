@@ -2443,6 +2443,17 @@
         islandQuitGame();
       });
     }
+    const islandGamePress = (down) => {
+      if (islandPlaying && islandGame) islandGame.press(down);
+    };
+    islandPill.addEventListener("pointerdown", (event) => {
+      if (!islandPlaying) return;
+      event.preventDefault();
+      islandGamePress(true);
+    });
+    islandPill.addEventListener("pointerup", () => islandGamePress(false));
+    islandPill.addEventListener("pointerleave", () => islandGamePress(false));
+    islandPill.addEventListener("pointercancel", () => islandGamePress(false));
     document.addEventListener("pointerdown", (event) => {
       if (!islandOpen) return;
       if (event.target instanceof Node && !island.contains(event.target)) {
