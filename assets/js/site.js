@@ -2222,6 +2222,7 @@
           if (islandStage.dataset.game !== islandGame.status) {
             islandStage.dataset.game = islandGame.status;
           }
+          for (const cue of islandGame.cues) islandPlayCue(cue);
           islandGame.cues.length = 0;
         } else {
           islandDrawScene(scene, fullGrid, t, islandTimeOfDay);
@@ -2332,6 +2333,22 @@
       if (islandOpen || document.hidden) return;
       islandSetScene(islandSceneIndex + 1, false);
     }, 7000);
+  }
+
+  function islandPlayCue(name) {
+    const map = {
+      press: "press",
+      whoosh: "flick",
+      swap: "select",
+      pop: "pop",
+      tap: "tap",
+      land: "release",
+      thud: "thud",
+      success: "toggleOn",
+      error: "close",
+    };
+    const sound = map[name];
+    if (sound) playSound(sound, 0.85);
   }
 
   function islandStartGame() {
