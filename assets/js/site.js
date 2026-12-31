@@ -1718,7 +1718,7 @@
         photoAutoTimer = 0;
       }
     };
-    const autoPaused = () => hovered || document.hidden || !coverMotion;
+    const autoPaused = () => document.hidden || !coverMotion;
 
     const updateAria = () => {
       if (!standbyBtn) return;
@@ -1775,17 +1775,9 @@
     const scheduleAuto = () => {
       clearAuto();
       if (autoPaused()) return;
-      if (!hasPhotos) {
-        if (currentPage === "widgets") {
-          autoTimer = window.setTimeout(() => {
-            setPage("clock", true);
-          }, 12000);
-        }
-        return;
-      }
       if (currentPage === "clock") {
         autoTimer = window.setTimeout(() => {
-          setPage("photos", true);
+          setPage(hasPhotos ? "photos" : "widgets", true);
         }, 12000);
       } else if (currentPage === "photos") {
         autoTimer = window.setTimeout(() => {
@@ -2361,7 +2353,6 @@
 
       standbyBtn.addEventListener("pointerenter", () => {
         hovered = true;
-        clearAuto();
         startCamera();
       });
       standbyBtn.addEventListener("pointerleave", () => {
