@@ -1941,8 +1941,8 @@
       const ry = -(totalYaw - DEFAULT_YAW);
       rotatorEl.style.transform =
         "perspective(600px) rotateX(" + rx.toFixed(3) + "deg) rotateY(" + ry.toFixed(3) + "deg)";
-      const face = Math.cos((totalYaw * Math.PI) / 180) * Math.cos((cameraPitch * Math.PI) / 180);
-      const back = face <= 0.05;
+      const face = Math.cos((ry * Math.PI) / 180) * Math.cos((rx * Math.PI) / 180);
+      const back = face <= 0.001;
       if (back !== showingBack) {
         showingBack = back;
         rotatorEl.classList.toggle("is-back", back);
