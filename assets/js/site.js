@@ -553,6 +553,57 @@
     "#####",
     "#.#.#",
   ];
+  const ISLAND_GAME_ROCKET = [
+    "..#..",
+    ".###.",
+    ".###.",
+    ".###.",
+    ".###.",
+    ".###.",
+    ".###.",
+    "#####",
+    "#.#.#",
+  ];
+  const ISLAND_FONT = {
+    A: "010101111101101",
+    B: "110101110101110",
+    C: "011100100100011",
+    D: "110101101101110",
+    E: "111100110100111",
+    F: "111100110100100",
+    G: "011100101101011",
+    H: "101101111101101",
+    I: "111010010010111",
+    J: "001001001101010",
+    K: "101101110101101",
+    L: "100100100100111",
+    M: "101111111101101",
+    N: "110101101101101",
+    O: "010101101101010",
+    P: "110101110100100",
+    Q: "010101101111011",
+    R: "110101110101101",
+    S: "011100010001110",
+    T: "111010010010010",
+    U: "101101101101111",
+    V: "101101101101010",
+    W: "101101111111101",
+    X: "101101010101101",
+    Y: "101101010010010",
+    Z: "111001010100111",
+    0: "111101101101111",
+    1: "010110010010111",
+    2: "110001010100111",
+    3: "110001010001110",
+    4: "101101111001001",
+    5: "111100110001110",
+    6: "011100110101010",
+    7: "111001010010010",
+    8: "010101010101010",
+    9: "010101011001110",
+    "!": "010010010000010",
+    " ": "000000000000000",
+  };
 
   let islandTimeFmt = null;
   let islandHourFmt = null;
@@ -675,6 +726,29 @@
 
   function islandScale(g, factor) {
     for (let i = 0; i < g.lum.length; i += 1) g.lum[i] *= factor;
+  }
+
+  function islandText(g, text, y, scale, lum, col) {
+    const startX = Math.round((g.cols - (4 * text.length * scale - scale)) / 2);
+    const startY = Math.round(y);
+    for (let pass = 0; pass < 2; pass += 1) {
+      let cx = startX;
+      for (let n = 0; n < text.length; n += 1) {
+        const glyph = ISLAND_FONT[text[n]] || ISLAND_FONT[" "];
+        for (let i = 0; i < 15; i += 1) {
+          if (glyph[i] !== "1") continue;
+          const gx = cx + (i % 3) * scale;
+          const gy = startY + Math.floor(i / 3) * scale;
+          const grow = pass === 0 ? 1 : 0;
+          for (let dy = -grow; dy < scale + grow; dy += 1) {
+            for (let dx = -grow; dx < scale + grow; dx += 1) {
+              islandSetDot(g, gx + dx, gy + dy, pass === 0 ? 0 : lum, pass === 0 ? 0 : col);
+            }
+          }
+        }
+        cx += 4 * scale;
+      }
+    }
   }
 
   function islandClamp(v, min = 0, max = 1) {
