@@ -1519,6 +1519,230 @@
     });
   }
 
+  function islandGameSailboat(rows) {
+    return islandGame("sailboat", rows, (api) => {
+      const horizon = Math.round(0.58 * rows);
+      const lanes = [horizon + 3, horizon + 13];
+      const obstacles = [];
+      const particles = [];
+      let hit = null;
+      let dist = 0;
+      let travel = 0;
+      let speed = 0;
+      let lane = 0;
+      let lanePos = 0;
+      let spawn = 0;
+      let lostT = 0;
+      const waveY = (w, x, t) =>
+        horizon +
+        3 +
+        5 * w +
+        (Math.sin(x * (0.11 - 0.02 * w) + t * (1.4 + 0.5 * w) + 2 * w) * (1.1 + 0.55 * w) +
+          0.5 * Math.sin(0.27 * x - 1.1 * t + w));
+
+      return {
+        palette: ISLAND_PALETTES.sailboat,
+        prompt: "TAP TO STEER",
+        won: "HARBOUR",
+        lost: "WRECKED",
+        lostInk: 8,
+        winDim: 0.55,
+        reset() {
+          obstacles.length = 0;
+          particles.length = 0;
+          hit = null;
+          dist = 0;
+          travel = 0;
+          speed = 0;
+          lane = 0;
+          lanePos = 0;
+          spawn = 60;
+          lostT = 0;
+        },
+        down() {
+          lane = 1 - lane;
+          api.cue("swap");
+        },
+        step(dt, status) {
+          const playing = status === "playing";
+          const prog = islandClamp(travel / 1500);
+          const target = playing ? 36 + 24 * prog : status === "ready" ? 22 : status === "won" ? 6 : 0;
+          speed +=
+            (target - speed) *
+            (1 - Math.exp(-dt / (status === "lost" ? 0.12 : status === "won" ? 0.8 : 0.3)));
+          dist += speed * dt;
+          lanePos += (lane - lanePos) * (1 - Math.exp(-dt / 0.09));
+          if (status === "lost") lostT += dt;
+          islandKeep(particles, (p) => (p.age += dt) < p.life);
+          for (const p of particles) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            p.vy += 40 * dt;
+          }
+          if (status === "won") obstacles.length = 0;
+          if (!playing) return;
+          travel += speed * dt;
+          for (const o of obstacles) o.x -= speed * dt;
+          islandKeep(obstacles, (o) => o.x + o.w > -2);
+          spawn -= speed * dt;
+          if (spawn <= 0 && travel < 1378) {
+            const laneIndex = Math.random() < 0.5 ? 0 : 1;
+            const o =
+              Math.random() < 0.35
+                ? { x: 114, w: 11, h: 2, art: ISLAND_GAME_LOG, lane: laneIndex }
+                : { x: 114, w: 6, h: 4, art: ISLAND_GAME_ROCK, lane: laneIndex };
+            obstacles.push(o);
+            spawn = o.w + 12 + 0.55 * speed + Math.random() * speed * 0.7;
+          }
+          for (const o of obstacles) {
+            if (o.x < 36 && o.x + o.w > 24 && Math.abs(lanePos - o.lane) < 0.35) {
+              hit = o;
+              api.cue("thud");
+              api.lose();
+              for (let i = 0; i < 26; i += 1) {
+                particles.push({
+                  x: 32,
+                  y: lanes[0] + (lanes[1] - lanes[0]) * lanePos + 2,
+                  vx: (Math.random() - 0.3) * 22,
+                  vy: -8 - 20 * Math.random(),
+                  age: 0,
+                  life: 0.5 + 0.5 * Math.random(),
+                });
+              }
+              return;
+            }
+          }
+          if (travel >= 1500) {
+            api.cue("land");
+            api.win();
+          }
+        },
+        draw(g, t, status) {
+          const prog = islandClamp(travel / 1500);
+          const scroll = dist;
+          const tod =
+            status === "won" ? "night" : prog < 0.4 ? "day" : prog < 0.78 ? "dusk" : "night";
+          const glint = 0.12 * (tod === "day" ? 1 : 0);
+          islandSky(g, t, tod, { stars: 26, maxY: horizon - 4, seed: 3 });
+          if (tod === "night") {
+            for (let y = horizon + 1; y < rows - 2; y += 2) {
+              const n = (y - horizon) / (rows - horizon);
+              islandDot(
+                g,
+                0.86 * 112 + Math.sin(1.3 * y + 2 * t) * (1 + 3 * n),
+                y,
+                0.45 * (1 - n),
+                3
+              );
+            }
+          }
+          for (let x = 0; x < 112; x += 1) {
+            const crest = Math.round(
+              3.4 * islandTri((x + 0.12 * scroll) / 23) +
+                1.3 * islandTri((x + 0.12 * scroll) / 9 + 1)
+            );
+            for (let y = horizon - crest; y < horizon; y += 1) islandDot(g, x, y, 0.2, 7);
+          }
+          for (let x = 0; x < 112; x += 3) {
+            islandDot(g, x, horizon, tod === "day" ? 0.3 : 0.18, 5);
+          }
+          const harborX = 46 + (1500 - travel);
+          if (harborX < 118) {
+            const dark = tod !== "day";
+            const blink = Math.floor(3 * t) % 2 === 0;
+            for (let col = 0; col < 12; col += 1) {
+              const width = col < 4 ? 1 : col < 8 ? 2 : 3;
+              for (let dx = -width; dx <= width; dx += 1) {
+                islandDot(
+                  g,
+                  harborX + dx,
+                  horizon - 12 + col,
+                  0.9,
+                  2 * (Math.floor(col / 3) % 2 === 0)
+                );
+              }
+            }
+            islandCircle(g, harborX, horizon - 13, 1.2, 1, dark && !blink ? 1 : 0);
+            if (dark) {
+              for (let k = 1; k <= 22; k += 1) {
+                const ang = 0.35 * Math.sin(1.1 * t);
+                islandDot(
+                  g,
+                  harborX - 1.4 * k,
+                  horizon - 13 + k * ang - 0.12 * k,
+                  0.3 * (1 - k / 24),
+                  1
+                );
+                islandDot(
+                  g,
+                  harborX - 1.4 * k,
+                  horizon - 12 + k * ang - 0.12 * k,
+                  0.18 * (1 - k / 24),
+                  1
+                );
+              }
+            }
+            for (let dx = -4; dx <= 4; dx += 1) islandDot(g, harborX + dx, horizon, 0.5, 7);
+          }
+          for (let w = 0; w < 3; w += 1) {
+            islandCurve(
+              g,
+              (x) => waveY(w, x + scroll * (0.45 + 0.3 * w), t),
+              0.28 + 0.2 * w + glint,
+              5
+            );
+          }
+          for (const o of obstacles) {
+            const oy = lanes[o.lane] + 3 - o.h + Math.round(0.6 * Math.sin(2 * t + 0.2 * o.x));
+            islandBitmap(g, o.art, o.x, oy, o === hit ? 1 : 0.95, o === hit ? 8 : 7);
+            for (let k = 0; k < o.w; k += 1) {
+              islandDot(g, o.x + k, oy + o.h, 0.3 + 0.3 * Math.sin(6 * t + k + o.x), 0);
+            }
+          }
+          const boatY = lanes[0] + (lanes[1] - lanes[0]) * lanePos;
+          const lost = status === "lost";
+          const tilt = islandClamp(0.1 * Math.sin(1.7 * t) + (lane - lanePos) * 0.4, -0.4, 0.4);
+          const sink = lost ? 5 * lostT : 0;
+          const bob = lost ? 0 : Math.round(0.7 * Math.sin(2.4 * t));
+          if (!lost || lostT > 0.5 || Math.floor(12 * lostT) % 2 === 0) {
+            islandBoat(
+              g,
+              30,
+              Math.round(boatY + bob + sink),
+              lost ? 0.4 : tilt,
+              false,
+              lost ? islandClamp(1 - 0.6 * lostT, 0.25, 1) : 1,
+              lost ? 8 : 0,
+              lost ? 8 : 6
+            );
+          }
+          if (!lost) {
+            for (let k = 0; k < 6; k += 1) {
+              islandDot(
+                g,
+                20.5 - 2.2 * k - ((5 * t) % 2),
+                boatY + 3 + (k % 2),
+                (0.4 - 0.05 * k) * islandClamp(speed / 30),
+                0
+              );
+            }
+          }
+          for (const p of particles) {
+            islandDot(g, p.x, p.y, 0.9 * (1 - p.age / p.life), p.age % 0.2 < 0.1 ? 0 : 5);
+          }
+          const c = 97;
+          const i = 14 + 83 * prog;
+          for (let x = 14; x <= c; x += 2) {
+            islandDot(g, x, 4, x <= i ? 0.7 : 0.2, x <= i ? 1 : 0);
+          }
+          islandLine(g, c + 4, 3, c + 4, 7, 0.8, 0);
+          islandCircle(g, c + 4, 2, 1, 1, 1);
+          islandCircle(g, i, 4, 1, 1, 0);
+        },
+      };
+    });
+  }
+
   function islandPaint(ctx, grid, palette, opts) {
     const cols = grid.cols;
     const rows = grid.rows;
