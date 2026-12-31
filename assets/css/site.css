@@ -1225,38 +1225,17 @@ body.menu-open .mobile-menu {
 
 .hero-monitor-back {
   position: absolute;
-  inset: 3% 2%;
+  inset: 0;
   display: block;
-  border-radius: 16% 16% 15% 15% / 19% 19% 18% 18%;
-  background:
-    radial-gradient(circle at 50% 50%, rgba(46, 46, 48, 0.34) 0 0.17px, rgba(46, 46, 48, 0) 0.34px) 0 0 / 0.42px 0.42px,
-    linear-gradient(100deg, rgba(255, 255, 255, 0.2) 0%, rgba(255, 255, 255, 0) 30%, rgba(0, 0, 0, 0.1) 100%),
-    linear-gradient(180deg, #d4d4d6 0%, #c0c0c3 36%, #adadaf 70%, #9c9c9f 100%);
-  box-shadow:
-    inset 0 0.06em 0.08em rgba(255, 255, 255, 0.5),
-    inset 0 -0.1em 0.16em rgba(0, 0, 0, 0.22),
-    inset 0.06em 0 0.1em rgba(255, 255, 255, 0.18);
+  width: 100%;
+  height: 100%;
+  overflow: visible;
   opacity: 0;
   visibility: hidden;
   transform: translateZ(-0.06em) rotateY(180deg);
   backface-visibility: hidden;
   -webkit-backface-visibility: hidden;
   pointer-events: none;
-}
-
-.hero-monitor-back::after {
-  position: absolute;
-  bottom: 7.5%;
-  left: 50%;
-  width: 15%;
-  height: 11.5%;
-  border-radius: 30% / 34%;
-  background: #c9c9cb;
-  box-shadow:
-    inset 0 0.3px 0.5px rgba(255, 255, 255, 0.35),
-    0 0.2px 0.5px rgba(0, 0, 0, 0.1);
-  transform: translateX(-50%);
-  content: "";
 }
 
 .hero-monitor-rotator.is-back .hero-monitor-back {
