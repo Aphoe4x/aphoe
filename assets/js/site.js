@@ -1924,6 +1924,223 @@
     });
   }
 
+  function islandGameFireworks(rows) {
+    return islandGame("fireworks", rows, (api) => {
+      const rockets = [];
+      const particles = [];
+      const buildings = [];
+      for (let x = 0; x < 112; ) {
+        const w = 5 + Math.floor(7 * islandHash(x, 11));
+        const h = Math.max(2, Math.round(rows * (0.08 + 0.14 * islandHash(x, 12))));
+        buildings.push({ x, w, h });
+        x += w;
+      }
+      const launchY = rows - 11;
+      let score = 0;
+      let misses = 0;
+      let spawn = 0;
+      let flash = 0;
+      let winTimer = 0;
+      let missFlash = 0;
+      let burstIndex = 0;
+      const burst = (x, y, count, color) => {
+        for (let i = 0; i < count; i += 1) {
+          const ang = (i / count) * Math.PI * 2 + 0.2 * Math.random();
+          const sp = 13 + 15 * Math.random();
+          const dim = i % 2 ? 1 : 0.62;
+          particles.push({
+            x,
+            y,
+            px: x,
+            py: y,
+            vx: Math.cos(ang) * sp * dim,
+            vy: Math.sin(ang) * sp * dim,
+            life: 1.2 + 0.7 * Math.random(),
+            age: 0,
+            c: Math.random() < 0.18 ? 0 : color,
+          });
+        }
+        flash = 0.14;
+      };
+      const nextColor = () => 5 + (burstIndex++ % 4);
+
+      return {
+        palette: ISLAND_PALETTES.fireworks,
+        prompt: "TAP ON THE LINE",
+        won: "BOOM",
+        lost: "FIZZLED",
+        winDim: 0.5,
+        reset() {
+          rockets.length = 0;
+          particles.length = 0;
+          score = 0;
+          misses = 0;
+          spawn = 0.9;
+          flash = 0;
+          winTimer = 0;
+          missFlash = 0;
+        },
+        down() {
+          let target = null;
+          for (const r of rockets) {
+            if (!r.fizzled && Math.abs(r.y - 24) <= 6) {
+              if (!target || Math.abs(r.y - 24) < Math.abs(target.y - 24)) target = r;
+            }
+          }
+          if (!target) {
+            misses += 1;
+            missFlash = 0.25;
+            api.cue("thud");
+            if (misses >= 3) api.lose();
+            return;
+          }
+          const perfect = Math.abs(target.y - 24) <= 2.2;
+          burst(target.x, target.y, perfect ? 72 : 48, nextColor());
+          rockets.splice(rockets.indexOf(target), 1);
+          score += 1;
+          api.cue(perfect ? "pop" : "tap");
+          if (score >= 10) api.win();
+        },
+        step(dt, status) {
+          const playing = status === "playing";
+          spawn -= dt;
+          if (spawn <= 0 && status !== "lost" && status !== "won") {
+            rockets.push({
+              x: 18 + 76 * Math.random(),
+              y: launchY,
+              speed: 26 + 18 * Math.random() + 8 * (score / 10),
+              sway: Math.random() * Math.PI * 2,
+              fizzled: false,
+            });
+            spawn = (0.85 + 0.7 * Math.random()) * (1 - (score / 10) * 0.3);
+            if (Math.random() < 0.2) spawn = 0.3;
+          }
+          islandKeep(rockets, (r) => {
+            r.y -= r.speed * dt;
+            if (!playing) {
+              if (r.y <= 24) {
+                burst(r.x, r.y, 48, nextColor());
+                return false;
+              }
+              return true;
+            }
+            if (r.y < 16) {
+              for (let i = 0; i < 10; i += 1) {
+                particles.push({
+                  x: r.x,
+                  y: r.y,
+                  px: r.x,
+                  py: r.y,
+                  vx: (Math.random() - 0.5) * 12,
+                  vy: 6 * Math.random(),
+                  life: 0.5,
+                  age: 0,
+                  c: 9,
+                });
+              }
+              misses += 1;
+              api.cue("thud");
+              if (misses >= 3) api.lose();
+              return false;
+            }
+            return true;
+          });
+          if (status === "won") {
+            winTimer -= dt;
+            if (winTimer <= 0) {
+              winTimer = 0.22;
+              burst(14 + 84 * Math.random(), 8 + 22 * Math.random(), 40, nextColor());
+            }
+          }
+          islandKeep(particles, (p) => (p.age += dt) < p.life);
+          for (const p of particles) {
+            p.px = p.x;
+            p.py = p.y;
+            p.vy += 15 * dt;
+            const damp = Math.exp(-1.25 * dt);
+            p.vx *= damp;
+            p.vy *= damp;
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+          }
+          if (flash > 0) flash -= dt;
+          if (missFlash > 0) missFlash -= dt;
+        },
+        draw(g, t, status) {
+          islandSky(g, t, "night", {
+            stars: 20,
+            maxY: 0.5 * rows,
+            celestial: false,
+            clouds: false,
+            seed: 7,
+          });
+          for (const b of buildings) {
+            for (let y = rows - b.h; y < rows; y += 1) {
+              for (let x = b.x; x < Math.min(112, b.x + b.w); x += 1) islandDot(g, x, y, 0.11, 9);
+            }
+            for (let x = b.x; x < Math.min(112, b.x + b.w); x += 1) {
+              islandDot(g, x, rows - b.h, 0.34, 9);
+            }
+            for (let y = rows - b.h + 2; y < rows - 1; y += 3) {
+              for (let x = b.x + 1; x < b.x + b.w - 1; x += 2) {
+                if (islandHash(x, y) < 0.3) islandDot(g, x, y, 0.55, 6);
+              }
+            }
+          }
+          const onLine = status === "playing" && rockets.some((r) => Math.abs(r.y - 24) <= 6);
+          for (let x = 4; x < 108; x += 2) {
+            islandDot(g, x, 24, missFlash > 0 ? 0.7 : 0.2, 5 * (missFlash > 0 ? 1 : 0));
+          }
+          for (const x of [2, 109]) {
+            islandLine(g, x, 18, x, 30, onLine ? 1 : 0.3, 6 * (onLine ? 1 : 0));
+            islandDot(g, x + (x < 10 ? 1 : -1), 18, onLine ? 1 : 0.3, 6 * (onLine ? 1 : 0));
+            islandDot(g, x + (x < 10 ? 1 : -1), 30, onLine ? 1 : 0.3, 6 * (onLine ? 1 : 0));
+          }
+          for (const r of rockets) {
+            for (let k = 0; k < 5; k += 1) {
+              islandDot(
+                g,
+                r.x + 0.5 * Math.sin(r.sway + (r.y + 2 * k) * 0.35),
+                r.y + 1.3 * k,
+                0.9 - 0.18 * k,
+                k < 2 ? 0 : 6
+              );
+            }
+          }
+          for (const p of particles) {
+            const a = Math.pow(1 - p.age / p.life, 1.3) * (0.75 + 0.25 * Math.random());
+            islandDot(g, p.x, p.y, a, p.c);
+            islandDot(g, p.px, p.py, 0.45 * a, p.c);
+          }
+          if (flash > 0) {
+            const last = particles.length ? particles[particles.length - 1] : null;
+            islandCircle(
+              g,
+              last ? last.px : 0,
+              last ? last.py : 0,
+              (flash / 0.14) * 1.6 + 0.6,
+              1,
+              0
+            );
+          }
+          for (let k = 0; k < 10; k += 1) {
+            islandCircle(g, 6 + 4 * k, 4, 1, k < score ? 0.95 : 0.16, 6 * (k < score ? 1 : 0));
+          }
+          for (let k = 0; k < 3; k += 1) {
+            islandCircle(
+              g,
+              104 - 5 * k,
+              4,
+              1.4,
+              k < 3 - misses ? 0.95 : 0.14,
+              5 * (k < 3 - misses ? 1 : 0)
+            );
+          }
+        },
+      };
+    });
+  }
+
   function islandPaint(ctx, grid, palette, opts) {
     const cols = grid.cols;
     const rows = grid.rows;
