@@ -558,13 +558,11 @@
   let islandHourFmt = null;
   try {
     islandTimeFmt = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Africa/Lagos",
       hour: "numeric",
       minute: "2-digit",
       hour12: true,
     });
     islandHourFmt = new Intl.DateTimeFormat("en-US", {
-      timeZone: "Africa/Lagos",
       hour: "numeric",
       hourCycle: "h23",
     });
