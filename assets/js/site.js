@@ -610,8 +610,17 @@
     }
   }
 
+  function islandSetDot(g, x, y, lum, col) {
+    const ix = Math.round(x);
+    const iy = Math.round(y);
+    if (ix < 0 || iy < 0 || ix >= g.cols || iy >= g.rows) return;
+    const i = iy * g.cols + ix;
+    g.lum[i] = lum;
+    g.col[i] = col;
+  }
+
   function islandBitmap(g, rows, x, y, lum, col) {
-    const map = { "#": 1, o: 0.62, ".": 0.32 };
+    const map = { "#": 1, o: 0.6, ".": 0.3 };
     for (let r = 0; r < rows.length; r += 1) {
       const row = rows[r];
       for (let c = 0; c < row.length; c += 1) {
@@ -619,6 +628,57 @@
         if (v) islandDot(g, x + c, y + r, v * lum, col);
       }
     }
+  }
+
+  function islandLine(g, x0, y0, x1, y1, lum, col) {
+    const steps = Math.max(1, Math.ceil(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let s = 0; s <= steps; s += 1) {
+      islandDot(g, x0 + ((x1 - x0) * s) / steps, y0 + ((y1 - y0) * s) / steps, lum, col);
+    }
+  }
+
+  function islandCurve(g, fn, lum, col) {
+    let prev = fn(0);
+    for (let x = 0; x < g.cols; x += 1) {
+      const cur = fn(x);
+      const lo = Math.round(Math.min(prev, cur));
+      const hi = Math.round(Math.max(prev, cur));
+      for (let y = lo; y <= hi; y += 1) islandDot(g, x, y, lum, col);
+      prev = cur;
+    }
+  }
+
+  function islandStars(g, t, count, maxY, seed, speed, twinkle) {
+    for (let i = 0; i < count; i += 1) {
+      const sx = islandWrap(
+        islandHash(i, seed) * g.cols - t * speed * (0.4 + islandHash(i, 9)),
+        g.cols
+      );
+      const sy = islandHash(i, seed + 5) * maxY;
+      const lum =
+        (0.12 +
+          0.34 *
+            (0.5 + 0.5 * Math.sin(t * (0.8 + 1.6 * islandHash(i, 3)) + islandHash(i, 4) * Math.PI * 2)) *
+            (0.5 + 0.5 * islandHash(i, 6))) *
+        twinkle;
+      islandDot(g, sx, sy, lum, 0);
+    }
+  }
+
+  function islandKeep(list, keep) {
+    let w = 0;
+    for (let i = 0; i < list.length; i += 1) {
+      if (keep(list[i])) list[w++] = list[i];
+    }
+    list.length = w;
+  }
+
+  function islandScale(g, factor) {
+    for (let i = 0; i < g.lum.length; i += 1) g.lum[i] *= factor;
+  }
+
+  function islandClamp(v, min = 0, max = 1) {
+    return Math.min(max, Math.max(min === undefined ? 0 : min, v));
   }
 
   function islandTri(v) {
