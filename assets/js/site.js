@@ -522,8 +522,8 @@
 
   const ISLAND_SCENES = ["horse", "sailboat", "rocket", "fireworks"];
   const ISLAND_PALETTES = {
-    horse: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#6f9461", "#8c93a3", "#ee8b3a"],
-    sailboat: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#5f8fd6", "#ee7a58", "#8c93a3"],
+    horse: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#6f9461", "#8c93a3", "#ee8b3a", "#ff4a3a"],
+    sailboat: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#5f8fd6", "#ee7a58", "#8c93a3", "#ff4a3a"],
     rocket: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#ee7a3a", "#ffd37a", "#8a93a6", "#6fb6ff"],
     fireworks: ["#f4f4f2", "#ffbf3f", "#ff8a4c", "#f2e8c0", "#c5d0e6", "#ff6f5c", "#ffc83d", "#5bd0ff", "#b58cff", "#56607a"],
   };
@@ -564,6 +564,20 @@
     "#####",
     "#.#.#",
   ];
+  const ISLAND_GAME_OBSTACLE = [" ### ", "#####", "#####"];
+  const ISLAND_GAME_FENCE = [
+    "  ##  ",
+    " #### ",
+    "######",
+    "######",
+    "######",
+    "######",
+    "######",
+    "######",
+  ];
+  const ISLAND_GAME_BRANCH = ["o#o#o#o#o", "#########"];
+  const ISLAND_GAME_LOG = ["# ## ### # ", "###########"];
+  const ISLAND_GAME_ROCK = ["  ##  ", " #### ", "######", "######"];
   const ISLAND_FONT = {
     A: "010101111101101",
     B: "110101110101110",
@@ -849,7 +863,7 @@
     }
   }
 
-  function islandHorseRider(g, cx, groundY, t) {
+  function islandHorseRider(g, cx, groundY, t, jump) {
     const compact = g.cols < 60;
     const l = compact ? 0.46 : 1;
     const shapes = [];
@@ -891,7 +905,7 @@
     );
     const bob = -1.5 * Math.abs(Math.sin(0.5 * gait + 0.3));
     const tilt = 0.05 * Math.sin(0.5 * gait + 0.3);
-    const cy = groundY - (lowest - 0.4 - bob) * l;
+    const cy = groundY - (jump || 0) - (lowest - 0.4 - bob) * l;
     for (let k = 0; k < shapes.length; k += 1) {
       const s = shapes[k];
       s.ax *= l;
@@ -1016,27 +1030,27 @@
     islandHorseRider(g, g.cols * (0.45 + 0.1 * Math.sin(0.35 * t)), ground, t);
   }
 
-  function islandBoat(g, bx, by, tilt, compact, lum) {
+  function islandBoat(g, bx, by, tilt, compact, lum, col = 0, hullCol = 6) {
     const hull = compact ? ["########", ".######."] : ["###############", ".#############.", "..###########.."];
     const mastH = compact ? 7 : 12;
     const sailH = compact ? 6 : 11;
     const sailW = compact ? 3 : 6;
     const jibH = compact ? 4 : 8;
     const jibW = compact ? 2 : 4;
-    islandBitmap(g, hull, Math.round(bx - hull[0].length / 2), by, lum, 0);
+    islandBitmap(g, hull, Math.round(bx - hull[0].length / 2), by, lum, hullCol);
     for (let l = 0; l < mastH; l += 1) {
-      islandDot(g, Math.round(bx + tilt * l) - 1, by - 1 - l, 0.4 * lum, 0);
+      islandDot(g, Math.round(bx + tilt * l) - 1, by - 1 - l, 0.4 * lum, col);
     }
     for (let l = 0; l < sailH; l += 1) {
       const w = Math.round(sailW * (1 - l / sailH));
       for (let i = 1; i <= w; i += 1) {
-        islandDot(g, Math.round(bx + tilt * l) + i, by - 2 - l, lum, 0);
+        islandDot(g, Math.round(bx + tilt * l) + i, by - 2 - l, lum, col);
       }
     }
     for (let l = 0; l < jibH; l += 1) {
       const w = Math.round(jibW * (1 - l / jibH));
       for (let i = 1; i <= w; i += 1) {
-        islandDot(g, Math.round(bx + tilt * l) - 1 - i, by - 2 - l, 0.75 * lum, 0);
+        islandDot(g, Math.round(bx + tilt * l) - 1 - i, by - 2 - l, 0.75 * lum, col);
       }
     }
   }
