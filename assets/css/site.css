@@ -828,8 +828,55 @@ html.js .clock.is-ready .clock-time {
   left: calc((var(--ro, 14) - 5) * var(--dp));
 }
 
-.island-ctl-next {
+.island-ctl-play {
   right: calc((var(--ro, 14) - 5) * var(--dp));
+  animation: island-ctl-pop 0.26s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+.island-ctl-play svg {
+  transform: translateX(6%);
+}
+
+.island-ctl[hidden] {
+  display: none;
+}
+
+.island-quit {
+  top: calc(var(--dp) * 3.5);
+  right: calc(var(--dp) * 3.5);
+  bottom: auto;
+  width: calc(var(--dp) * 8);
+  height: calc(var(--dp) * 8);
+  animation: island-ctl-pop 0.26s cubic-bezier(0.25, 1, 0.5, 1) both;
+}
+
+.island-quit svg {
+  width: 52%;
+  height: 52%;
+}
+
+.island-stage[data-playing="true"] .island-ctl-prev,
+.island-stage[data-playing="true"] .island-ctl-play {
+  display: none;
+}
+
+@keyframes island-ctl-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .island-ctl-play,
+  .island-quit {
+    animation: none;
+  }
 }
 
 @media (min-width: 1024px) {
