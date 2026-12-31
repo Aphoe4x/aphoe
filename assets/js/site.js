@@ -1255,6 +1255,91 @@
     else islandSceneHorse(g, t, time);
   }
 
+  function islandLoadWins(key) {
+    try {
+      return Number(localStorage.getItem("notch-wins-" + key)) || 0;
+    } catch (_) {
+      return 0;
+    }
+  }
+
+  function islandGame(key, rows, factory) {
+    let status = "ready";
+    let elapsed = 0;
+    let wins = islandLoadWins(key);
+    const cues = [];
+    const game = factory({
+      cue(name) {
+        cues.push(name);
+      },
+      win() {
+        if (status !== "playing") return;
+        status = "won";
+        elapsed = 0;
+        const next = ++wins;
+        try {
+          localStorage.setItem("notch-wins-" + key, String(next));
+        } catch (_) {}
+        cues.push("success");
+      },
+      lose() {
+        if (status !== "playing") return;
+        status = "lost";
+        elapsed = 0;
+        cues.push("error");
+      },
+    });
+    game.reset();
+    return {
+      palette: game.palette,
+      cues,
+      get status() {
+        return status;
+      },
+      press(down) {
+        if (down) {
+          if (status === "ready" || ((status === "won" || status === "lost") && elapsed > 0.7)) {
+            game.reset();
+            status = "playing";
+            elapsed = 0;
+            cues.push("press");
+          } else if (status === "playing") {
+            if (game.down) game.down();
+          }
+        } else if (status === "playing") {
+          if (game.up) game.up();
+        }
+      },
+      frame(grid, time, dt) {
+        elapsed += dt;
+        game.step(dt, status);
+        grid.lum.fill(0);
+        game.draw(grid, time, status);
+        if (status === "ready") {
+          islandScale(grid, 0.5);
+          islandText(grid, game.prompt, Math.round(0.44 * rows), 1, 0.65 + 0.35 * Math.sin(4 * time), 0);
+        } else if (status === "won" || status === "lost") {
+          const won = status === "won";
+          islandScale(grid, won ? (game.winDim == null ? 0.3 : game.winDim) : 0.3);
+          const size = Math.round(0.24 * rows);
+          const alpha = islandClamp(elapsed / 0.25);
+          islandText(
+            grid,
+            won ? game.won : game.lost,
+            size,
+            2,
+            alpha,
+            won ? 1 : game.lostInk == null ? 0 : game.lostInk
+          );
+          if (wins > 0) islandText(grid, "WINS " + wins, size + 15, 1, 0.55 * alpha, 0);
+          if (elapsed > 0.7) {
+            islandText(grid, "TAP TO RETRY", size + 24, 1, 0.45 + 0.4 * Math.sin(4 * time), 0);
+          }
+        }
+      },
+    };
+  }
+
   function islandPaint(ctx, grid, palette, opts) {
     const cols = grid.cols;
     const rows = grid.rows;
