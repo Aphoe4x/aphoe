@@ -2461,7 +2461,9 @@
       });
     }
     const islandGamePress = (down) => {
-      if (islandPlaying && islandGame) islandGame.press(down);
+      if (!islandPlaying || !islandGame) return;
+      islandGame.press(down);
+      islandDraw(0);
     };
     islandPill.addEventListener("pointerdown", (event) => {
       if (!islandPlaying) return;
