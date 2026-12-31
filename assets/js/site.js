@@ -1743,6 +1743,187 @@
     });
   }
 
+  function islandGameRocket(rows) {
+    return islandGame("rocket", rows, (api) => {
+      const cx = 56;
+      const ground = rows - 4;
+      const rocketH = ISLAND_GAME_ROCKET.length;
+      const particles = [];
+      const stars = Array.from({ length: 30 }, (_, i) => ({
+        x: 112 * islandHash(i, 1),
+        y: islandHash(i, 2) * (rows - 12),
+      }));
+      let y = 5;
+      let vy = 0;
+      let fuel = 1;
+      let thrust = false;
+      let crashed = false;
+      let padTime = 0;
+      let lastBurst = -1;
+      let clock = 0;
+      const padX = () => cx + 30 * Math.sin(1.3 * padTime);
+      const spawn = (x, py, count, spread, speed, col, life = 0.45) => {
+        for (let i = 0; i < count; i += 1) {
+          particles.push({
+            x,
+            y: py,
+            vx: (Math.random() - 0.5) * spread,
+            vy: speed + Math.random() * speed * 0.4,
+            life: life * (0.6 + 0.8 * Math.random()),
+            age: 0,
+            c: col,
+          });
+        }
+      };
+
+      return {
+        palette: ISLAND_PALETTES.rocket,
+        prompt: "HOLD TO FIRE",
+        won: "LANDED",
+        lost: "CRASHED",
+        winDim: 0.6,
+        reset() {
+          y = 5;
+          vy = 0;
+          fuel = 1;
+          thrust = false;
+          crashed = false;
+          padTime = 0;
+          lastBurst = -1;
+          particles.length = 0;
+          clock = 0;
+        },
+        down() {
+          thrust = true;
+          if (fuel > 0) api.cue("whoosh");
+        },
+        up() {
+          thrust = false;
+        },
+        step(dt, status) {
+          clock += dt;
+          if (status === "ready" || status === "playing") padTime += dt;
+          if (status === "ready") {
+            y = 5 + 0.8 * Math.sin(2 * clock);
+            if (Math.random() < 0.4) spawn(cx, y + rocketH, 1, 1, 8, 5, 0.3);
+          }
+          if (status === "playing") {
+            const firing = thrust && fuel > 0;
+            vy += (16 - (firing ? 40 : 0)) * dt;
+            y += vy * dt;
+            if (firing) {
+              fuel = Math.max(0, fuel - 0.38 * dt);
+              spawn(cx, y + rocketH, 3, 3, 22, 5);
+              if (Math.random() < 0.5) spawn(cx, y + rocketH, 1, 2, 26, 6, 0.3);
+            }
+            if (y < 2) {
+              y = 2;
+              vy = Math.max(0, vy);
+            }
+            if (y + rocketH >= ground) {
+              if (Math.abs(padX() - cx) <= 9 && vy <= 13) {
+                y = ground - rocketH;
+                vy = 0;
+                api.cue("land");
+                api.win();
+              } else {
+                crashed = true;
+                for (let i = 0; i < 70; i += 1) {
+                  const ang = Math.random() * Math.PI * 2;
+                  const sp = 6 + 28 * Math.random();
+                  particles.push({
+                    x: cx,
+                    y: ground - 3,
+                    vx: Math.cos(ang) * sp,
+                    vy: Math.sin(ang) * sp - 6,
+                    life: 0.6 + 0.9 * Math.random(),
+                    age: 0,
+                    c: i % 5 === 0 ? 6 : 5 * (i % 3 !== 0 ? 1 : 0),
+                  });
+                }
+                api.cue("thud");
+                api.lose();
+              }
+            }
+          }
+          if (status === "won" && clock - lastBurst > 0.12) {
+            lastBurst = clock;
+            spawn(
+              cx + (Math.random() - 0.5) * 16,
+              ground - 1,
+              2,
+              18,
+              -26,
+              6 * (Math.random() < 0.5 ? 1 : 0),
+              0.9
+            );
+          }
+          islandKeep(particles, (p) => (p.age += dt) < p.life);
+          for (const p of particles) {
+            p.x += p.vx * dt;
+            p.y += p.vy * dt;
+            if (status === "won" || crashed) p.vy += 30 * dt;
+          }
+        },
+        draw(g, t, status) {
+          islandStars(g, t, 30, 0.8 * rows, 5, 0, 1);
+          for (const s of stars) islandDot(g, s.x, s.y, 0.12, 0);
+          islandCircle(g, 94.08, 9, 5, 0.34, 7);
+          for (let i = 0; i < 40; i += 1) {
+            const ang = (i / 40) * Math.PI * 2;
+            islandDot(g, 94.08 + 9 * Math.cos(ang), 8 + 2.2 * Math.sin(ang), 0.28, 7);
+          }
+          islandCurve(g, (x) => ground + 1.5 + 0.7 * Math.sin(0.3 * x), 0.3, 7);
+          for (let x = 0; x < 112; x += 3) islandDot(g, x, rows - 1, 0.18, 7);
+          const px = padX();
+          const blink = status === "won" ? Math.floor(6 * t) % 2 === 0 : Math.floor(3 * t) % 2 === 0;
+          for (let x = Math.round(px - 12); x <= Math.round(px + 12); x += 1) {
+            const on = Math.abs(x - px) <= 9;
+            islandDot(g, x, ground, on ? 1 : 0.45, on ? 6 : 0);
+            islandDot(g, x, ground + 1, 0.3, 7);
+          }
+          islandDot(g, px - 12, ground - 1, blink ? 1 : 0.3, 5);
+          islandDot(g, px + 12, ground - 1, blink ? 1 : 0.3, 5);
+          for (const p of particles) {
+            const age = p.age / p.life;
+            islandDot(g, p.x, p.y, (1 - age) * 0.95, age < 0.3 ? 6 : p.c);
+          }
+          if (!crashed) {
+            const ry = Math.round(y);
+            const safe = vy <= 13;
+            islandBitmap(g, ISLAND_GAME_ROCKET, cx - 2, ry, 1, 0);
+            islandDot(g, cx, ry + 3, 1, safe ? 8 : 5);
+            islandDot(g, cx - 2, ry + 7, 1, 5);
+            islandDot(g, cx + 2, ry + 7, 1, 5);
+            islandDot(g, cx - 2, ry + 8, 1, 5);
+            islandDot(g, cx + 2, ry + 8, 1, 5);
+          }
+          const gaugeBase = ground - 2;
+          const scale36 = 30 / 36;
+          for (let k = 0; k < 30; k += 1) {
+            islandDot(g, 5, gaugeBase - k, 0.14, 0);
+            islandDot(g, 6, gaugeBase - k, 0.14, 0);
+            if (k < 30 * fuel) {
+              islandDot(g, 5, gaugeBase - k, 0.9, 6);
+              islandDot(g, 6, gaugeBase - k, 0.9, 6);
+            }
+          }
+          const fill = 30 * islandClamp(vy / 36);
+          for (let k = 0; k < 30; k += 1) {
+            islandDot(g, 105, gaugeBase - k, 0.14, 0);
+            islandDot(g, 106, gaugeBase - k, 0.14, 0);
+            if (k < fill) {
+              const red = k < 13 * scale36;
+              islandDot(g, 105, gaugeBase - k, 0.9, red ? 8 : 5);
+              islandDot(g, 106, gaugeBase - k, 0.9, red ? 8 : 5);
+            }
+          }
+          islandLine(g, 103, gaugeBase - 13 * scale36, 108, gaugeBase - 13 * scale36, 0.9, 0);
+        },
+      };
+    });
+  }
+
   function islandPaint(ctx, grid, palette, opts) {
     const cols = grid.cols;
     const rows = grid.rows;
