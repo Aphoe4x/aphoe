@@ -1340,6 +1340,185 @@
     };
   }
 
+  function islandGameHorse(rows) {
+    return islandGame("horse", rows, (api) => {
+      const ground = rows - 4;
+      const obstacles = [];
+      let horseT = 0;
+      let dist = 0;
+      let speed = 0;
+      let jump = 0;
+      let gravity = 0;
+      let buffer = 0;
+      let spawn = 0;
+      let anim = 0;
+      let lostT = 0;
+      let hit = null;
+      const wrapX = (x, mod, offset) => islandWrap(x - offset, mod) - 6;
+      const jumpNow = () => {
+        gravity = 100;
+        jump = 0.01;
+        api.cue("whoosh");
+      };
+      const farTrees = Array.from({ length: 12 }, (_, i) => ({
+        x: 13 * i + 8 * islandHash(i, 5),
+        pine: islandHash(i, 1) > 0.3,
+      }));
+      const nearPlants = Array.from({ length: 9 }, (_, i) => ({
+        x: 17 * i + 9 * islandHash(i, 2),
+        pine: islandHash(i, 7) > 0.35,
+      }));
+
+      return {
+        palette: ISLAND_PALETTES.horse,
+        prompt: "TAP TO JUMP",
+        won: "SUNRISE",
+        lost: "TRIPPED",
+        lostInk: 8,
+        winDim: 0.55,
+        reset() {
+          obstacles.length = 0;
+          horseT = 0;
+          dist = 0;
+          speed = 0;
+          jump = 0;
+          gravity = 0;
+          buffer = 0;
+          spawn = 70;
+          lostT = 0;
+          hit = null;
+        },
+        down() {
+          if (jump === 0 && gravity === 0) jumpNow();
+          else buffer = 0.12;
+        },
+        step(dt, status) {
+          const playing = status === "playing";
+          const f = islandClamp(dist / 1900);
+          const target = playing ? 40 + 28 * f : status === "ready" ? 20 : status === "won" ? 18 : 0;
+          speed += (target - speed) * (1 - Math.exp(-dt / (status === "lost" ? 0.12 : 0.3)));
+          horseT += speed * dt;
+          anim += dt * (jump > 0 ? 0.25 : 0.8 + 0.012 * speed);
+          if (status === "lost") lostT += dt;
+          if (!playing) {
+            if (status === "won") obstacles.length = 0;
+            return;
+          }
+          dist += speed * dt;
+          if (jump > 0 || gravity > 0) {
+            gravity -= 215 * dt;
+            jump += gravity * dt;
+            if (jump <= 0) {
+              jump = 0;
+              gravity = 0;
+              api.cue("land");
+              if (buffer > 0) jumpNow();
+            }
+          }
+          buffer = Math.max(0, buffer - dt);
+          for (const o of obstacles) o.x -= speed * dt;
+          islandKeep(obstacles, (o) => o.x + o.w > -2);
+          spawn -= speed * dt;
+          if (spawn <= 0) {
+            const r = Math.random();
+            const prog = dist / 1900;
+            let o;
+            if (r < 0.5) {
+              o = { x: 114, w: 5, h: 3, art: ISLAND_GAME_OBSTACLE, c: 6 };
+            } else if (r < 0.78) {
+              o = { x: 114, w: 6, h: 8, art: ISLAND_GAME_FENCE, c: 6 };
+            } else if (r < 0.9 || prog < 0.3) {
+              o = { x: 114, w: 9, h: 2, art: ISLAND_GAME_BRANCH, c: 7 };
+            } else {
+              o = { x: 114, w: 14, h: 3, art: ["### ###  ###", "###########"], c: 6 };
+            }
+            obstacles.push(o);
+            spawn = o.w + 0.85 * speed + 14 + 34 * Math.random();
+          }
+          for (const o of obstacles) {
+            if (o.x < 28 && o.x + o.w > 21 && jump < Math.max(1, o.h - 2)) {
+              hit = o;
+              api.cue("thud");
+              api.lose();
+              return;
+            }
+          }
+          if (dist >= 1900) api.win();
+        },
+        draw(g, t, status) {
+          const prog = islandClamp(dist / 1900);
+          const gtime = horseT;
+          const tod = status === "won" ? "day" : prog < 0.38 ? "night" : prog < 0.74 ? "dawn" : "day";
+          const light = tod === "day" ? 1.35 : tod === "night" ? 1 : 1.15;
+          islandSky(g, t, tod, { stars: 30, maxY: 0.55 * rows, seed: 1 });
+          islandCurve(
+            g,
+            (x) =>
+              0.67 * rows -
+              (0.6 * islandTri((x + 0.15 * gtime) / 38) +
+                0.4 * islandTri((x + 0.15 * gtime) / 17 + 1.3)) *
+                11,
+            0.34 * light,
+            6
+          );
+          islandCurve(
+            g,
+            (x) =>
+              rows -
+              9 +
+              2.2 * Math.sin((x + 0.42 * gtime) * 0.07) +
+              0.9 * Math.sin((x + 0.42 * gtime) * 0.19),
+            0.4 * light,
+            6
+          );
+          for (const tree of farTrees) {
+            islandBitmap(
+              g,
+              tree.pine ? ISLAND_PINE_TALL : ISLAND_PINE_SMALL,
+              wrapX(tree.x, 136, 0.42 * gtime),
+              rows - 14,
+              0.45,
+              5
+            );
+          }
+          for (let a = 0; a < 2; a += 1) {
+            for (let r = 0; r < 112; r += 1) {
+              const layer = a === 0;
+              if (Math.floor(r + gtime * (layer ? 1 : 0.6)) % (layer ? 2 : 3) === 0) {
+                islandDot(g, r, rows - 3 + a, layer ? 0.55 : 0.22, 0);
+              }
+            }
+          }
+          for (const plant of nearPlants) {
+            islandBitmap(
+              g,
+              plant.pine ? ISLAND_PINE_TALL : ISLAND_PINE_SMALL,
+              wrapX(plant.x, 136, 0.7 * gtime),
+              plant.pine ? rows - 9 : rows - 7,
+              0.8,
+              5
+            );
+          }
+          for (const o of obstacles) {
+            const lum =
+              o === hit ? 1 : o.c === 7 ? 0.7 + 0.3 * Math.sin(14 * t + o.x) : 0.95;
+            islandBitmap(g, o.art, o.x, ground + 1 - o.h, lum, o === hit ? 8 : o.c);
+          }
+          if (status !== "lost" || lostT > 0.5 || Math.floor(12 * lostT) % 2 === 0) {
+            islandHorseRider(g, 24, ground, anim, jump);
+          }
+          const k = 97;
+          const j = 14 + 83 * prog;
+          for (let x = 14; x <= k; x += 2) {
+            islandDot(g, x, 4, x <= j ? 0.7 : 0.2, x <= j ? 1 : 0);
+          }
+          islandCircle(g, k + 4, 4, 2, 0.9, 1);
+          islandCircle(g, j, 4, 1, 1, 0);
+        },
+      };
+    });
+  }
+
   function islandPaint(ctx, grid, palette, opts) {
     const cols = grid.cols;
     const rows = grid.rows;
