@@ -2400,6 +2400,7 @@
     islandOpen = open;
     islandStage.setAttribute("data-open", open ? "true" : "false");
     island.setAttribute("data-open", open ? "true" : "false");
+    island.setAttribute("data-cursor", open ? "Play, or tap away" : "Tap for games");
     islandPill.setAttribute("aria-expanded", open ? "true" : "false");
     islandPill.setAttribute("aria-label", open ? "Close dot display" : "Open dot display");
     if (islandOrb) {
