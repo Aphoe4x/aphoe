@@ -504,7 +504,8 @@
   const islandMinuteHand = island ? island.querySelector("[data-island-minute]") : null;
   const islandControls = island ? island.querySelector("[data-island-controls]") : null;
   const islandPrev = island ? island.querySelector("[data-island-prev]") : null;
-  const islandNext = island ? island.querySelector("[data-island-next]") : null;
+  const islandPlay = island ? island.querySelector("[data-island-play]") : null;
+  const islandQuit = island ? island.querySelector("[data-island-quit]") : null;
 
   let islandOpen = false;
   let islandSceneIndex = 0;
@@ -519,6 +520,9 @@
   let islandDp = 2.143;
   let islandFullDirty = true;
   let islandFullPainted = false;
+  let islandPlaying = false;
+  let islandGame = null;
+  let islandGameKey = "";
 
   const ISLAND_SCENES = ["horse", "sailboat", "rocket", "fireworks"];
   const ISLAND_PALETTES = {
@@ -2141,6 +2145,13 @@
     });
   }
 
+  const ISLAND_GAME_FACTORIES = {
+    horse: islandGameHorse,
+    sailboat: islandGameSailboat,
+    rocket: islandGameRocket,
+    fireworks: islandGameFireworks,
+  };
+
   function islandPaint(ctx, grid, palette, opts) {
     const cols = grid.cols;
     const rows = grid.rows;
@@ -2176,7 +2187,7 @@
     ctx.globalAlpha = 1;
   }
 
-  function islandDraw() {
+  function islandDraw(dt = 0) {
     if (!islandStage || !islandStrip || !islandFull) return;
     const scene = ISLAND_SCENES[islandSceneIndex];
     const palette = ISLAND_PALETTES[scene];
@@ -2205,8 +2216,18 @@
         const h = islandFull.height / islandDpr;
         fctx.setTransform(islandDpr, 0, 0, islandDpr, 0, 0);
         const fullGrid = islandGrid(112, 51);
-        islandDrawScene(scene, fullGrid, t, islandTimeOfDay);
-        islandPaint(fctx, fullGrid, palette, {
+        const playing = islandPlaying && islandGame && islandOpen;
+        if (playing) {
+          islandGame.frame(fullGrid, t, dt);
+          if (islandStage.dataset.game !== islandGame.status) {
+            islandStage.dataset.game = islandGame.status;
+          }
+          islandGame.cues.length = 0;
+        } else {
+          islandDrawScene(scene, fullGrid, t, islandTimeOfDay);
+        }
+        const fullPalette = playing ? islandGame.palette : palette;
+        islandPaint(fctx, fullGrid, fullPalette, {
           cssW: w,
           cssH: h,
           pitchX: w / 112,
@@ -2252,8 +2273,9 @@
     islandLast = now;
     islandAnimTime += dt;
     if (now - islandLastDraw >= 1000 / 12 - 2) {
+      const frameDt = islandLastDraw ? Math.min(0.1, (now - islandLastDraw) / 1000) : 0;
       islandLastDraw = now;
-      islandDraw();
+      islandDraw(frameDt);
     }
   }
 
@@ -2312,11 +2334,42 @@
     }, 7000);
   }
 
+  function islandStartGame() {
+    if (!islandStage || !islandOpen || islandPlaying) return;
+    const scene = ISLAND_SCENES[islandSceneIndex];
+    const factory = ISLAND_GAME_FACTORIES[scene];
+    if (!factory) return;
+    islandGame = factory(51);
+    islandGameKey = scene;
+    islandPlaying = true;
+    islandStage.setAttribute("data-playing", "true");
+    islandStage.dataset.game = islandGame.status;
+    if (islandQuit) islandQuit.hidden = false;
+    islandFullDirty = true;
+    islandDraw();
+    islandStart();
+  }
+
+  function islandQuitGame() {
+    if (!islandStage || (!islandPlaying && !islandGame)) return;
+    islandPlaying = false;
+    islandGame = null;
+    islandGameKey = "";
+    islandStage.removeAttribute("data-playing");
+    delete islandStage.dataset.game;
+    if (islandQuit) islandQuit.hidden = true;
+    islandFullDirty = true;
+    islandDraw();
+  }
+
   function islandSetScene(index, resetTimer) {
     if (!islandStage) return;
+    if (islandPlaying) islandQuitGame();
     islandSceneIndex =
       ((index % ISLAND_SCENES.length) + ISLAND_SCENES.length) % ISLAND_SCENES.length;
-    islandStage.setAttribute("data-scene", ISLAND_SCENES[islandSceneIndex]);
+    const scene = ISLAND_SCENES[islandSceneIndex];
+    islandStage.setAttribute("data-scene", scene);
+    if (islandPlay) islandPlay.setAttribute("aria-label", "Play the " + scene + " game");
     islandAnimTime = 0;
     islandFullDirty = true;
     islandDraw();
@@ -2326,6 +2379,7 @@
   function setIsland(open, returnFocus) {
     if (!island || !islandStage || !islandPill) return;
     if (open === islandOpen) return;
+    if (!open && islandPlaying) islandQuitGame();
     islandOpen = open;
     islandStage.setAttribute("data-open", open ? "true" : "false");
     island.setAttribute("data-open", open ? "true" : "false");
@@ -2359,6 +2413,7 @@
 
   if (island && islandStage && islandPill) {
     islandPill.addEventListener("click", () => {
+      if (islandPlaying) return;
       setIsland(!islandOpen, false);
     });
     if (islandOrb) {
@@ -2373,11 +2428,19 @@
         islandSetScene(islandSceneIndex - 1, true);
       });
     }
-    if (islandNext) {
-      islandNext.addEventListener("click", (event) => {
+    if (islandPlay) {
+      islandPlay.addEventListener("click", (event) => {
+        event.stopPropagation();
+        if (!islandOpen || islandPlaying) return;
+        playSound("tap", 0.7);
+        islandStartGame();
+      });
+    }
+    if (islandQuit) {
+      islandQuit.addEventListener("click", (event) => {
         event.stopPropagation();
         playSound("tap", 0.7);
-        islandSetScene(islandSceneIndex + 1, true);
+        islandQuitGame();
       });
     }
     document.addEventListener("pointerdown", (event) => {
